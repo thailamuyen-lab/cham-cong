@@ -8,6 +8,9 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
 <style>
   body { margin: 0; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -17,6 +20,24 @@
 <body>
 <div id="root"></div>
 <script>
+/* ============================================================== FIREBASE AUTH */
+const firebaseConfig = {
+  apiKey: "AIzaSyBzyR2j-ixAbc83bcJGFpP7twgrY_ycN90",
+  authDomain: "lam-uyen.firebaseapp.com",
+  projectId: "lam-uyen",
+  storageBucket: "lam-uyen.firebasestorage.app",
+  messagingSenderId: "894698953139",
+  appId: "1:894698953139:web:9ed3c0016bc44d77fd53c6",
+  measurementId: "G-YVWHYMQ4NL"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* Prefix riêng cho app này để không đụng collection của các web app khác
+   đang dùng chung project/database Firestore "lam-uyen". */
+const DB_PREFIX = "kpilab_";
+
 const {
   useState,
   useEffect,
@@ -1878,29 +1899,31 @@ const Upload = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React
   d: "M12 3v12"
 }));
 
-/* ============================================================== STORAGE */
-const KEYS = {
-  staff: "kpi_staff",
-  tasks: "kpi_tasks",
-  ct: "kpi_ct",
-  absences: "kpi_absences",
-  worklogs: "kpi_worklogs"
-};
+/* ============================================================== STORAGE (Firestore) */
+const KEYS = ["staff", "tasks", "ct", "absences", "worklogs"];
+const dataCol = () => db.collection(DB_PREFIX + "data");
+
 async function loadAll() {
   const out = {};
-  for (const [k, storageKey] of Object.entries(KEYS)) {
-    try {
-      const raw = window.localStorage.getItem(storageKey);
-      out[k] = raw ? JSON.parse(raw) : SEED[k];
-    } catch {
-      out[k] = SEED[k];
+  try {
+    const snap = await dataCol().get();
+    const docs = {};
+    snap.forEach(d => { docs[d.id] = d.data(); });
+    for (const k of KEYS) {
+      out[k] = docs[k] && Array.isArray(docs[k].value) ? docs[k].value : SEED[k];
     }
+  } catch (e) {
+    console.error("load failed", e);
+    for (const k of KEYS) out[k] = SEED[k];
   }
   return out;
 }
 async function saveKey(k, value) {
   try {
-    window.localStorage.setItem(KEYS[k], JSON.stringify(value));
+    await dataCol().doc(k).set({
+      value,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
   } catch (e) {
     console.error("save failed", k, e);
   }
@@ -1999,7 +2022,76 @@ function computeTaskCompletion(emp, tasks, worklogs) {
     pct: total ? done / total : null
   };
 }
-function App() {
+/* ============================================================== AUTH GATE */
+function AuthGate() {
+  const [user, setUser] = useState(undefined); // undefined = đang kiểm tra, null = chưa đăng nhập
+  const [authError, setAuthError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    const unsub = auth.onAuthStateChanged(u => {
+      setUser(u || null);
+      setAuthError("");
+    });
+    return () => unsub();
+  }, []);
+
+  const signIn = () => {
+    setSigningIn(true);
+    setAuthError("");
+    const provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(err => {
+      setAuthError("Đăng nhập thất bại: " + (err.message || err.code || "lỗi không xác định"));
+    }).finally(() => setSigningIn(false));
+  };
+
+  if (user === undefined) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center h-screen bg-slate-50 text-slate-400 text-sm"
+    }, "Đang kiểm tra đăng nhập…");
+  }
+
+  if (!user) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center h-screen bg-slate-50"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "bg-white border border-slate-200 rounded-xl shadow-sm p-8 w-full max-w-sm text-center"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-lg font-bold text-[#0F3D3E] mb-1"
+    }, "KPI Lab"), /*#__PURE__*/React.createElement("div", {
+      className: "text-xs text-slate-500 mb-6"
+    }, "Đăng nhập để tiếp tục"), authError && /*#__PURE__*/React.createElement("div", {
+      className: "text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2 mb-4"
+    }, authError), /*#__PURE__*/React.createElement("button", {
+      onClick: signIn,
+      disabled: signingIn,
+      className: "w-full inline-flex items-center justify-center gap-2 border border-slate-300 rounded-md px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+    }, /*#__PURE__*/React.createElement("svg", {
+      width: 18,
+      height: 18,
+      viewBox: "0 0 48 48"
+    }, /*#__PURE__*/React.createElement("path", {
+      fill: "#FFC107",
+      d: "M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"
+    }), /*#__PURE__*/React.createElement("path", {
+      fill: "#FF3D00",
+      d: "M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4c-7.4 0-13.8 4.2-17 10.3z"
+    }), /*#__PURE__*/React.createElement("path", {
+      fill: "#4CAF50",
+      d: "M24 44c5.5 0 10.4-2.1 14.1-5.6l-6.5-5.5C29.6 34.7 27 35.6 24 35.6c-5.3 0-9.7-3.3-11.3-8l-6.6 5.1C9.9 39.7 16.4 44 24 44z"
+    }), /*#__PURE__*/React.createElement("path", {
+      fill: "#1976D2",
+      d: "M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.5 5.5C41.4 35.6 44 30.3 44 24c0-1.3-.1-2.7-.4-3.5z"
+    })), signingIn ? "Đang đăng nhập…" : "Đăng nhập bằng Google")));
+  }
+
+  return /*#__PURE__*/React.createElement(App, {
+    user: user,
+    onLogout: () => auth.signOut()
+  });
+}
+
+function App({ user, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [staff, setStaff] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -2131,7 +2223,14 @@ function App() {
     className: "text-lg font-bold leading-tight"
   }, "KPI Lab"), /*#__PURE__*/React.createElement("div", {
     className: "text-[11px] text-teal-200/70 mt-0.5"
-  }, "Quản lý công việc & thế trực")), /*#__PURE__*/React.createElement("nav", {
+  }, "Quản lý công việc & thế trực"), user && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-2 mt-3 pt-3 border-t border-white/10"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-[11px] text-teal-100/80 truncate"
+  }, user.email), /*#__PURE__*/React.createElement("button", {
+    onClick: onLogout,
+    className: "text-[11px] text-teal-200/70 hover:text-white shrink-0"
+  }, "Đăng xuất"))), /*#__PURE__*/React.createElement("nav", {
     className: "flex-1 py-3"
   }, NAV.map(n => {
     const Icon = n.icon;
@@ -2149,9 +2248,9 @@ function App() {
     className: "flex items-center gap-1.5 text-teal-300"
   }, /*#__PURE__*/React.createElement(Check, { size: 12 }), `Đã lưu lúc ${savedAt.getHours().toString().padStart(2, "0")}:${savedAt.getMinutes().toString().padStart(2, "0")}:${savedAt.getSeconds().toString().padStart(2, "0")}`) : /*#__PURE__*/React.createElement("div", {
     className: "text-teal-200/50"
-  }, "Dữ liệu lưu tự động trên trình duyệt này.")), /*#__PURE__*/React.createElement("div", {
+  }, "Dữ liệu lưu tự động trên Firebase.")), /*#__PURE__*/React.createElement("div", {
     className: "px-5 pb-3 text-[10px] text-teal-200/40 leading-snug"
-  }, "Lưu ý: dữ liệu chỉ lưu trên trình duyệt/thiết bị này, không đồng bộ sang máy khác. Xoá dữ liệu duyệt web hoặc mở bằng trình duyệt khác sẽ mất dữ liệu."), /*#__PURE__*/React.createElement("div", {
+  }, "Dữ liệu được lưu chung trên Firebase, đồng bộ giữa mọi thiết bị đã đăng nhập."), /*#__PURE__*/React.createElement("div", {
     className: "px-5 pb-4 flex gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: exportData,
@@ -3881,7 +3980,7 @@ function EmployeeDetailTab({
 
 /* ============================================================== MOUNT */
 const rootEl = document.getElementById("root");
-ReactDOM.createRoot(rootEl).render(/*#__PURE__*/React.createElement(App, null));
+ReactDOM.createRoot(rootEl).render(/*#__PURE__*/React.createElement(AuthGate, null));
 </script>
 </body>
 </html>
