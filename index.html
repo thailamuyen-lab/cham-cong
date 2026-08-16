@@ -1,0 +1,3887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KPI Lab - Quản lý công việc & thế trực</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin: 0; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback
+} = React;
+
+/* ============================================================== SEED DATA */
+const SEED = {
+  "staff": ["My", "Nương", "Thủy", "M.Ngọc", "Như", "Vân", "L.Anh", "Thư", "H.Ngọc", "Phú", "Tài", "Trang", "Đạt", "Tùng", "Hiếu", "Đại", "Đi", "Châu", "Đức", "Liêm"],
+  "tasks": [{
+    "id": "t3",
+    "employee": "My",
+    "group": "ISO/Alinity",
+    "content": "Tổng hợp báo cáo nội kiểm 7 test Alinity I (HBsAg, Anti HBs, Anti HCV, HBeAg, Anti HBe, HBc IgM, HAV IgM)",
+    "freq": "Tháng"
+  }, {
+    "id": "t4",
+    "employee": "My",
+    "group": "ISO/Alinity",
+    "content": "Đánh giá hàng năm 6 xét nghiệm Alinity I",
+    "freq": "Năm"
+  }, {
+    "id": "t5",
+    "employee": "My",
+    "group": "Hồ sơ lưu",
+    "content": "Cập nhật danh mục hồ sơ lưu",
+    "freq": "Năm"
+  }, {
+    "id": "t6",
+    "employee": "My",
+    "group": "Hồ sơ lưu",
+    "content": "Kiểm tra sổ sách, biểu mẫu, HDSD đang lưu hành",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t7",
+    "employee": "My",
+    "group": "Hồ sơ lưu",
+    "content": "Sắp xếp file qui trình/HD/biểu mẫu trong máy tính",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t8",
+    "employee": "My",
+    "group": "Hồ sơ lưu",
+    "content": "Cập nhật sổ tay lấy mẫu, sổ tay chất lượng",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t9",
+    "employee": "My",
+    "group": "Hồ sơ lưu",
+    "content": "Cập nhật sơ đồ phòng lab",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t10",
+    "employee": "My",
+    "group": "Khác",
+    "content": "Tham gia công tác chấm thầu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t11",
+    "employee": "My",
+    "group": "Khác",
+    "content": "Giám sát qui trình kỹ thuật, giảng dạy sinh viên",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t12",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "Tổng hợp hồ sơ nội kiểm Advia 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t13",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "Ngoại kiểm hàng tháng Advia 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t14",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "Cập nhật bảo trì bảo dưỡng Advia 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t15",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "So sánh 2 máy Advia 1&2 hàng quý",
+    "freq": "Quý"
+  }, {
+    "id": "t16",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "Đánh giá xác nhận PP hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t17",
+    "employee": "Nương",
+    "group": "Advia 1",
+    "content": "Lưu dữ liệu XN vào USB/đĩa Advia 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t18",
+    "employee": "Nương",
+    "group": "ISO",
+    "content": "Báo cáo nội kiểm FT3, FT4, TSH, Feritin Cobas 2 ",
+    "freq": "Tháng"
+  }, {
+    "id": "t19",
+    "employee": "Thủy",
+    "group": "Cobas",
+    "content": "Ngoại kiểm Cyfra 21-1 Cobas 1",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t20",
+    "employee": "Thủy",
+    "group": "Tư vấn",
+    "content": "Phiếu và nhật ký tư vấn",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t21",
+    "employee": "Thủy",
+    "group": "Cobas",
+    "content": "Báo cáo nhật ký IQC Anti HBS, AFP (Cobas 2), Cyfra 21-1 (Cobas 1)",
+    "freq": "Tháng"
+  }, {
+    "id": "t22",
+    "employee": "Thủy",
+    "group": "Cobas",
+    "content": "Xác nhận PP/đánh giá hàng năm Cobas 2 Anti HBS, AFP ",
+    "freq": "Năm"
+  }, {
+    "id": "t23",
+    "employee": "Thủy",
+    "group": "Hồ sơ",
+    "content": "Tổng kết sổ lưu hủy mẫu miễn dịch (NV, DV)",
+    "freq": "Tháng"
+  }, {
+    "id": "t24",
+    "employee": "Thủy",
+    "group": "Hồ sơ",
+    "content": "Tổng kết thời gian trả kết quả XN miễn dịch (NV, DV)",
+    "freq": "Tháng"
+  }, {
+    "id": "t25",
+    "employee": "Thủy",
+    "group": "Khác",
+    "content": "Báo cáo 5S phòng huyết học hàng quý",
+    "freq": "Quý"
+  }, {
+    "id": "t26",
+    "employee": "M.Ngọc",
+    "group": "CN3000",
+    "content": "Tổng hợp xem xét nội kiểm CN3000",
+    "freq": "Tháng"
+  }, {
+    "id": "t27",
+    "employee": "M.Ngọc",
+    "group": "CN3000",
+    "content": "Ngoại kiểm XN đông máu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t28",
+    "employee": "M.Ngọc",
+    "group": "CN3000",
+    "content": "Đánh giá PP hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t29",
+    "employee": "Như",
+    "group": "CN3000",
+    "content": "Lưu dữ liệu XN vào USB/đĩa CN3000",
+    "freq": "Tháng"
+  }, {
+    "id": "t30",
+    "employee": "M.Ngọc",
+    "group": "ISO",
+    "content": "Điền phiếu nhiệt độ/khử khuẩn (khi Châu vắng)",
+    "freq": "Ngày"
+  }, {
+    "id": "t31",
+    "employee": "M.Ngọc",
+    "group": "ISO",
+    "content": "Theo dõi xu hướng IQC Đông máu, CTM mỗi ngày (khi Châu vắng)",
+    "freq": "Ngày"
+  }, {
+    "id": "t32",
+    "employee": "M.Ngọc",
+    "group": "ISO",
+    "content": "Báo cáo IQC PCT Alinity I, Cortisol Cobas 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t33",
+    "employee": "M.Ngọc",
+    "group": "ISO",
+    "content": "Pha chiết IQC test đông máu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t34",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "Cập nhật IQC HIV Alinity/Cobas vào biểu đồ",
+    "freq": "Ngày"
+  }, {
+    "id": "t35",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "EQC HIV viện Pasteur",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t36",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "Lưu danh sách HIV",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t37",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "Thống kê báo cáo HIV hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t38",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "Theo dõi lưu mẫu, hủy mẫu HIV",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t39",
+    "employee": "Vân",
+    "group": "HIV",
+    "content": "Đánh giá hàng năm so sánh HIV 2 máy",
+    "freq": "Năm"
+  }, {
+    "id": "t40",
+    "employee": "Vân",
+    "group": "ISO",
+    "content": "Nhập IQC Cobas 1 AFP",
+    "freq": "Ngày"
+  }, {
+    "id": "t41",
+    "employee": "Vân",
+    "group": "ISO",
+    "content": "Phiếu và nhật ký khiếu nại",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t42",
+    "employee": "Vân",
+    "group": "ISO",
+    "content": "Pha chiết IQC Tumor AFP, HIV",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t43",
+    "employee": "Vân",
+    "group": "Khác",
+    "content": "Tham gia công tác chấm thầu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t44",
+    "employee": "L.Anh",
+    "group": "CD4",
+    "content": "Báo cáo nhật ký IQC CD4 máy 1&2",
+    "freq": "Tháng"
+  }, {
+    "id": "t45",
+    "employee": "L.Anh",
+    "group": "CD4",
+    "content": "Ngoại kiểm CD4 (UKNEQAS)",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t46",
+    "employee": "L.Anh",
+    "group": "CD4",
+    "content": "Cập nhật bảo trì bảo dưỡng máy CD4",
+    "freq": "Tháng"
+  }, {
+    "id": "t47",
+    "employee": "L.Anh",
+    "group": "CD4",
+    "content": "Đánh giá PP CD4 hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t48",
+    "employee": "L.Anh",
+    "group": "ISO",
+    "content": "Tổng hợp nội kiểm KSTSR",
+    "freq": "Tháng"
+  }, {
+    "id": "t49",
+    "employee": "L.Anh",
+    "group": "ISO",
+    "content": "Ngoại kiểm KSTSR",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t50",
+    "employee": "L.Anh",
+    "group": "ISO",
+    "content": "Tổng kết sổ nhận mẫu hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t51",
+    "employee": "L.Anh",
+    "group": "TTB",
+    "content": "Cập nhật danh mục trang thiết bị hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t52",
+    "employee": "L.Anh",
+    "group": "TTB",
+    "content": "Quản lý & hiệu chuẩn trang thiết bị",
+    "freq": "Năm"
+  }, {
+    "id": "t53",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Thống kê báo cáo máu hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t54",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Cập nhật phiếu nhiệt độ, nhật ký bảo dưỡng NHM",
+    "freq": "Tháng"
+  }, {
+    "id": "t55",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "In phiếu mua máu, kẻ sổ mua/phát máu hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t56",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Chiết LISS hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t57",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Chiết HC mẫu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t58",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Báo cáo 5S phòng NHM hàng quý",
+    "freq": "Quý"
+  }, {
+    "id": "t59",
+    "employee": "Thư",
+    "group": "NHM",
+    "content": "Lưu trữ dữ liệu Gelcard qua USB",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t60",
+    "employee": "Thư",
+    "group": "ISO",
+    "content": "Ngoại kiểm truyền máu, nhóm máu",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t61",
+    "employee": "Thư",
+    "group": "ISO",
+    "content": "Cập nhật hồ sơ nội kiểm nhóm máu",
+    "freq": "Tháng"
+  }, {
+    "id": "t62",
+    "employee": "H.Ngọc",
+    "group": "Miễn dịch",
+    "content": "Báo cáo nội kiểm miễn dịch định tính Cobas 1&2",
+    "freq": "Tháng"
+  }, {
+    "id": "t63",
+    "employee": "H.Ngọc",
+    "group": "Miễn dịch",
+    "content": "Ngoại kiểm miễn dịch/Cortisol/viêm gan + đánh giá khắc phục",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t64",
+    "employee": "Phú",
+    "group": "XN2000",
+    "content": "Báo cáo nhật ký IQC XN 2000 DV",
+    "freq": "Tháng"
+  }, {
+    "id": "t65",
+    "employee": "Phú",
+    "group": "XN2000",
+    "content": "Ngoại kiểm XN 2000 DV",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t66",
+    "employee": "Phú",
+    "group": "XN2000",
+    "content": "Đánh giá xác nhận PP hàng năm XN 2000 DV",
+    "freq": "Năm"
+  }, {
+    "id": "t67",
+    "employee": "Phú",
+    "group": "ISO",
+    "content": "Báo cáo 5S tại PXNDV",
+    "freq": "Quý"
+  }, {
+    "id": "t68",
+    "employee": "Tài",
+    "group": "Test nhanh",
+    "content": "Chuẩn bị mẫu nội kiểm NS1/SR/HIV",
+    "freq": "Tháng"
+  }, {
+    "id": "t69",
+    "employee": "Tài",
+    "group": "Test nhanh",
+    "content": "Báo cáo hồ sơ nội kiểm NS1/SR/HIV",
+    "freq": "Tháng"
+  }, {
+    "id": "t70",
+    "employee": "Tài",
+    "group": "Test nhanh",
+    "content": "Theo dõi pha thuốc nhuộm giêm sa",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t71",
+    "employee": "Tài",
+    "group": "Test nhanh",
+    "content": "Ngoại kiểm Test nhanh NS1",
+    "freq": "Tháng"
+  }, {
+    "id": "t72",
+    "employee": "Tài",
+    "group": "Test nhanh",
+    "content": "Đánh giá PP hàng năm NS1/SR/HIV",
+    "freq": "Năm"
+  }, {
+    "id": "t73",
+    "employee": "Tài",
+    "group": "ISO",
+    "content": "Cập nhật danh sách hóa chất kiểm soát",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t74",
+    "employee": "Tài",
+    "group": "ISO",
+    "content": "Cập nhật danh sách XN gửi ngoài",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t75",
+    "employee": "Trang",
+    "group": "Advia 2",
+    "content": "Báo cáo hồ sơ nội kiểm Advia 2",
+    "freq": "Tháng"
+  }, {
+    "id": "t76",
+    "employee": "Trang",
+    "group": "Advia 2",
+    "content": "Ngoại kiểm hàng tháng Advia 2",
+    "freq": "Tháng"
+  }, {
+    "id": "t77",
+    "employee": "Trang",
+    "group": "Advia 2",
+    "content": "So sánh 2 máy Advia 1&2 hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t78",
+    "employee": "Trang",
+    "group": "Advia 2",
+    "content": "Đánh giá hàng năm CTM Advia 2",
+    "freq": "Năm"
+  }, {
+    "id": "t79",
+    "employee": "Trang",
+    "group": "Advia 2",
+    "content": "Lưu dữ liệu XN vào USB/đĩa Advia 2",
+    "freq": "Tháng"
+  }, {
+    "id": "t80",
+    "employee": "Trang",
+    "group": "ISO",
+    "content": "Tổng hợp nội kiểm Alinity I (Troponin I), Alinity II (AFP), ",
+    "freq": "Tháng"
+  }, {
+    "id": "t81",
+    "employee": "Như",
+    "group": "Nhân sự",
+    "content": "Cập nhật hồ sơ nhân sự hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t82",
+    "employee": "Như",
+    "group": "Đào tạo",
+    "content": "Kế hoạch huấn luyện nhân viên năm",
+    "freq": "Năm"
+  }, {
+    "id": "t83",
+    "employee": "Như",
+    "group": "Đào tạo",
+    "content": "Kiểm tra nhân viên mới",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t84",
+    "employee": "Như",
+    "group": "Đào tạo",
+    "content": "Kiểm tra định kỳ nhân viên cũ hàng năm",
+    "freq": "Năm"
+  }, {
+    "id": "t85",
+    "employee": "Như",
+    "group": "Chất lượng HH",
+    "content": "Theo dõi biểu đồ IQC CTM/ĐM hàng ngày (cùng Châu, M.Ngọc)",
+    "freq": "Ngày"
+  }, {
+    "id": "t86",
+    "employee": "Như",
+    "group": "Chất lượng HH",
+    "content": "Cập nhật nhật ký sử dụng máy hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t87",
+    "employee": "Như",
+    "group": "Chất lượng HH",
+    "content": "Cập nhật phiếu nhiệt độ tủ mát hóa chất HH",
+    "freq": "Ngày"
+  }, {
+    "id": "t88",
+    "employee": "Như",
+    "group": "Miễn dịch",
+    "content": "Ngoại kiểm CA19-9/CEA/IgE Cobas 1 hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t89",
+    "employee": "Như",
+    "group": "Miễn dịch",
+    "content": "Báo cáo nội kiểm CA125/CEA/CA19-9 Cobas 1",
+    "freq": "Tháng"
+  }, {
+    "id": "t90",
+    "employee": "Đạt",
+    "group": "Immunomat",
+    "content": "Báo cáo hồ sơ IQC ANA/DS DNA/LKM1/HEV/HDV Ab",
+    "freq": "Tháng"
+  }, {
+    "id": "t91",
+    "employee": "Đạt",
+    "group": "Immunomat",
+    "content": "Sắp xếp hóa chất XN hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t92",
+    "employee": "Đạt",
+    "group": "ISO",
+    "content": "Sắp xếp kết quả lưu gửi đi",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t93",
+    "employee": "Đạt",
+    "group": "ISO",
+    "content": "So sánh liên phòng theo danh sách",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t94",
+    "employee": "Đạt",
+    "group": "ISO",
+    "content": "Ngoại kiểm phết máu ngoại biên",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t95",
+    "employee": "Đạt",
+    "group": "ISO",
+    "content": "Ngoại kiểm Troponin I (TTKC)",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t96",
+    "employee": "Đạt",
+    "group": "Khác",
+    "content": "Thực hiện xét nghiệm huyết đồ",
+    "freq": "Ngày"
+  }, {
+    "id": "t97",
+    "employee": "Tùng",
+    "group": "XN1000 NV",
+    "content": "Báo cáo IQC XN1000 NV (CTM, DNT, HCL)",
+    "freq": "Tháng"
+  }, {
+    "id": "t98",
+    "employee": "Tùng",
+    "group": "XN1000 NV",
+    "content": "Ngoại kiểm XN1000 NV",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t99",
+    "employee": "Tùng",
+    "group": "ISO",
+    "content": "Báo cáo IQC Alinity I (AFP, PIVKA II), Alinity II (HBsAg định lượng)",
+    "freq": "Tháng"
+  }, {
+    "id": "t100",
+    "employee": "Hiếu",
+    "group": "Miễn dịch",
+    "content": "Điền phiếu nhiệt độ/nhật ký/RO phòng MD hàng ngày",
+    "freq": "Ngày"
+  }, {
+    "id": "t101",
+    "employee": "Hiếu",
+    "group": "Miễn dịch",
+    "content": "Lưu dữ liệu XN vào USB/đĩa Cobas 1&2",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t102",
+    "employee": "Hiếu",
+    "group": "Miễn dịch",
+    "content": "Điền phiếu khử khuẩn phòng MD",
+    "freq": "Ngày"
+  }, {
+    "id": "t103",
+    "employee": "Hiếu",
+    "group": "Miễn dịch",
+    "content": "Quản lý kỹ thuật máy miễn dịch",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t104",
+    "employee": "Đại",
+    "group": "XN1000/2000 DV",
+    "content": "Cập nhật nhật ký IQC XN1000/2000 DV",
+    "freq": "Tháng"
+  }, {
+    "id": "t105",
+    "employee": "Đại",
+    "group": "XN1000/2000 DV",
+    "content": "Cập nhật bảo trì bảo dưỡng thiết bị",
+    "freq": "Tháng"
+  }, {
+    "id": "t106",
+    "employee": "Đại",
+    "group": "XN1000/2000 DV",
+    "content": "Xem xét nội kiểm XN1000 DV",
+    "freq": "Tháng"
+  }, {
+    "id": "t107",
+    "employee": "Đại",
+    "group": "XN1000/2000 DV",
+    "content": "Ngoại kiểm hàng tháng XN1000 DV",
+    "freq": "Tháng"
+  }, {
+    "id": "t108",
+    "employee": "Đại",
+    "group": "XN1000/2000 DV",
+    "content": "Đánh giá hàng năm XN1000 DV",
+    "freq": "Năm"
+  }, {
+    "id": "t109",
+    "employee": "Đại",
+    "group": "ISO",
+    "content": "Theo dõi IQC Cobas 1: HBsAg định lượng/Anti HBS",
+    "freq": "Tháng"
+  }, {
+    "id": "t110",
+    "employee": "Đại",
+    "group": "ISO",
+    "content": "Ngoại kiểm PCT/ Syphilis",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t111",
+    "employee": "Đại",
+    "group": "Khác",
+    "content": "Thủ quỹ lab HH",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t112",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Báo cáo nội kiểm Alinity II hàng tháng (HBsAg, Anti HBS, Anti HCV, HBeAg, Anti HBe)",
+    "freq": "Tháng"
+  }, {
+    "id": "t113",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Lưu dữ liệu XN vào USB/đĩa Alinity I, II",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t114",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Tổng hợp báo cáo thực hiện IQC hàng ngày",
+    "freq": "Tháng"
+  }, {
+    "id": "t115",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Bảo trì bảo dưỡng thiết bị Alinity/Cobas/RO hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t116",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Phiếu khử nhiễm/nhiệt độ/nhật ký sử dụng phòng MD",
+    "freq": "Ngày"
+  }, {
+    "id": "t117",
+    "employee": "Đi",
+    "group": "ISO",
+    "content": "Đánh giá hàng năm Alinity II (HBsAg, Anti HBS, Anti HCV, HBeAg, Anti HBe)",
+    "freq": "Năm"
+  }, {
+    "id": "t118",
+    "employee": "Châu",
+    "group": "Huyết học",
+    "content": "Báo cáo mẫu NHM/HIV/CD4 hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t119",
+    "employee": "Châu",
+    "group": "Huyết học",
+    "content": "Điền phiếu nhiệt độ/khử khuẩn phòng HH mỗi ngày",
+    "freq": "Ngày"
+  }, {
+    "id": "t120",
+    "employee": "Châu",
+    "group": "Huyết học",
+    "content": "Bảo trì bảo dưỡng thiết bị HH hàng tháng",
+    "freq": "Tháng"
+  }, {
+    "id": "t121",
+    "employee": "Châu",
+    "group": "Huyết học",
+    "content": "Tổng kết sổ lưu/hủy mẫu HH, đông máu (NV, DV)",
+    "freq": "Tháng"
+  }, {
+    "id": "t122",
+    "employee": "Châu",
+    "group": "ISO",
+    "content": "Tổng kết thời gian trả kết quả HH",
+    "freq": "Tháng"
+  }, {
+    "id": "t123",
+    "employee": "Châu",
+    "group": "ISO",
+    "content": "Theo dõi xu hướng IQC Đông máu/CTM mỗi ngày",
+    "freq": "Ngày"
+  }, {
+    "id": "t124",
+    "employee": "Châu",
+    "group": "Miễn dịch",
+    "content": "Báo cáo nội kiểm Cobas 2 HBsAg Quant, Cobas 1 PIVKA II/fPSA/tPSA/HE4/IgE",
+    "freq": "Tháng"
+  }, {
+    "id": "t125",
+    "employee": "Châu",
+    "group": "Miễn dịch",
+    "content": "Ngoại kiểm fPSA/tPSA/CA125",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t126",
+    "employee": "Châu",
+    "group": "Khác",
+    "content": "ATSH cấp I lab Huyết học",
+    "freq": "Định kỳ"
+  }, {
+    "id": "t127",
+    "employee": "Như",
+    "group": "Miễn dịch",
+    "content": "Ngoại kiểm fPSA/tPSA/CA125",
+    "freq": "Tháng"
+  }, {
+    "id": "t128",
+    "employee": "Như",
+    "group": "Miễn dịch",
+    "content": "Báo cáo nội kiểm Cobas 2 fPSA/tPSA",
+    "freq": "Tháng"
+  }],
+  "ct": [{
+    "date": "2026-07-06",
+    "ct1": "Tài",
+    "ct2": null,
+    "ct3": "L.Anh",
+    "ct4": "Đại"
+  }, {
+    "date": "2026-07-07",
+    "ct1": "H.Ngọc",
+    "ct2": null,
+    "ct3": "Liêm",
+    "ct4": "Thư"
+  }, {
+    "date": "2026-07-08",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Đi",
+    "ct4": "Đức"
+  }, {
+    "date": "2026-07-09",
+    "ct1": "Đại",
+    "ct2": null,
+    "ct3": "Thư",
+    "ct4": "Nương"
+  }, {
+    "date": "2026-07-10",
+    "ct1": "Như",
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "My"
+  }, {
+    "date": "2026-07-11",
+    "ct1": "Trang",
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Tùng"
+  }, {
+    "date": "2026-07-12",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "My",
+    "ct4": "Tài"
+  }, {
+    "date": "2026-07-13",
+    "ct1": "Đạt",
+    "ct2": null,
+    "ct3": "Vân",
+    "ct4": "L.Anh"
+  }, {
+    "date": "2026-07-14",
+    "ct1": "Tùng",
+    "ct2": null,
+    "ct3": "Tài",
+    "ct4": "Liêm"
+  }, {
+    "date": "2026-07-15",
+    "ct1": "M.Ngọc",
+    "ct2": null,
+    "ct3": "H.Ngọc",
+    "ct4": "Đi"
+  }, {
+    "date": "2026-07-16",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Phú",
+    "ct4": "Như"
+  }, {
+    "date": "2026-07-17",
+    "ct1": "Liêm",
+    "ct2": null,
+    "ct3": "Đại",
+    "ct4": "Trang"
+  }, {
+    "date": "2026-07-18",
+    "ct1": "Đi",
+    "ct2": null,
+    "ct3": "Như",
+    "ct4": "Thủy"
+  }, {
+    "date": "2026-07-19",
+    "ct1": "Thư",
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "Đạt"
+  }, {
+    "date": "2026-07-20",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Vân"
+  }, {
+    "date": "2026-07-21",
+    "ct1": "Nương",
+    "ct2": null,
+    "ct3": "My",
+    "ct4": "M.Ngọc"
+  }, {
+    "date": "2026-07-22",
+    "ct1": "Đạt",
+    "ct2": null,
+    "ct3": "Vân",
+    "ct4": "H.Ngọc"
+  }, {
+    "date": "2026-07-23",
+    "ct1": "Tùng",
+    "ct2": null,
+    "ct3": "Tài",
+    "ct4": "Phú"
+  }, {
+    "date": "2026-07-24",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "H.Ngọc",
+    "ct4": "Đại"
+  }, {
+    "date": "2026-07-25",
+    "ct1": "L.Anh",
+    "ct2": null,
+    "ct3": "Phú",
+    "ct4": "Thư"
+  }, {
+    "date": "2026-07-26",
+    "ct1": "Liêm",
+    "ct2": null,
+    "ct3": "Đại",
+    "ct4": "Đức"
+  }, {
+    "date": "2026-07-27",
+    "ct1": "Đi",
+    "ct2": null,
+    "ct3": "Như",
+    "ct4": "Nương"
+  }, {
+    "date": "2026-07-28",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Trang",
+    "ct4": "My"
+  }, {
+    "date": "2026-07-29",
+    "ct1": "Đức",
+    "ct2": null,
+    "ct3": "Nương",
+    "ct4": "Tùng"
+  }, {
+    "date": "2026-07-30",
+    "ct1": "Thủy",
+    "ct2": null,
+    "ct3": "Đạt",
+    "ct4": "Tài"
+  }, {
+    "date": "2026-07-31",
+    "ct1": "My",
+    "ct2": null,
+    "ct3": "Tùng",
+    "ct4": "L.Anh"
+  }, {
+    "date": "2026-08-01",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "M.Ngọc",
+    "ct4": "Liêm"
+  }, {
+    "date": "2026-08-02",
+    "ct1": "Tài",
+    "ct2": null,
+    "ct3": "L.Anh",
+    "ct4": "Đi"
+  }, {
+    "date": "2026-08-03",
+    "ct1": "H.Ngọc",
+    "ct2": null,
+    "ct3": "Liêm",
+    "ct4": "Như"
+  }, {
+    "date": "2026-08-04",
+    "ct1": "Phú",
+    "ct2": null,
+    "ct3": "Đi",
+    "ct4": "Trang"
+  }, {
+    "date": "2026-08-05",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Thư",
+    "ct4": "Thủy"
+  }, {
+    "date": "2026-08-06",
+    "ct1": "Như",
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "Đạt"
+  }, {
+    "date": "2026-08-07",
+    "ct1": "Trang",
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Vân"
+  }, {
+    "date": "2026-08-08",
+    "ct1": "Nương",
+    "ct2": null,
+    "ct3": "My",
+    "ct4": "M.Ngọc"
+  }, {
+    "date": "2026-08-09",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Vân",
+    "ct4": "H.Ngọc"
+  }, {
+    "date": "2026-08-10",
+    "ct1": "Tùng",
+    "ct2": null,
+    "ct3": "Tài",
+    "ct4": "Phú"
+  }, {
+    "date": "2026-08-11",
+    "ct1": "M.Ngọc",
+    "ct2": null,
+    "ct3": "H.Ngọc",
+    "ct4": "Đại"
+  }, {
+    "date": "2026-08-12",
+    "ct1": "L.Anh",
+    "ct2": null,
+    "ct3": "Phú",
+    "ct4": "Thư"
+  }, {
+    "date": "2026-08-13",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Đại",
+    "ct4": "Đức"
+  }, {
+    "date": "2026-08-14",
+    "ct1": "Đi",
+    "ct2": null,
+    "ct3": "Như",
+    "ct4": "Nương"
+  }, {
+    "date": "2026-08-15",
+    "ct1": "Thư",
+    "ct2": null,
+    "ct3": "Trang",
+    "ct4": "My"
+  }, {
+    "date": "2026-08-16",
+    "ct1": "Đức",
+    "ct2": null,
+    "ct3": "Nương",
+    "ct4": "Tùng"
+  }, {
+    "date": "2026-08-17",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Đạt",
+    "ct4": "Tài"
+  }, {
+    "date": "2026-08-18",
+    "ct1": "My",
+    "ct2": null,
+    "ct3": "Tùng",
+    "ct4": "L.Anh"
+  }, {
+    "date": "2026-08-19",
+    "ct1": "Vân",
+    "ct2": null,
+    "ct3": "M.Ngọc",
+    "ct4": "Liêm"
+  }, {
+    "date": "2026-08-20",
+    "ct1": "Tài",
+    "ct2": null,
+    "ct3": "L.Anh",
+    "ct4": "Đi"
+  }, {
+    "date": "2026-08-21",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Liêm",
+    "ct4": "Như"
+  }, {
+    "date": "2026-08-22",
+    "ct1": "Phú",
+    "ct2": null,
+    "ct3": "Đi",
+    "ct4": "Trang"
+  }, {
+    "date": "2026-08-23",
+    "ct1": "Đại",
+    "ct2": null,
+    "ct3": "Thư",
+    "ct4": "Thủy"
+  }, {
+    "date": "2026-08-24",
+    "ct1": "Như",
+    "ct2": null,
+    "ct3": "Trang",
+    "ct4": "Đạt"
+  }, {
+    "date": "2026-08-25",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Nương",
+    "ct4": "Vân"
+  }, {
+    "date": "2026-08-26",
+    "ct1": "Thủy",
+    "ct2": null,
+    "ct3": "Đạt",
+    "ct4": "M.Ngọc"
+  }, {
+    "date": "2026-08-27",
+    "ct1": "My",
+    "ct2": null,
+    "ct3": "Tùng",
+    "ct4": "H.Ngọc"
+  }, {
+    "date": "2026-08-28",
+    "ct1": "Vân",
+    "ct2": null,
+    "ct3": "M.Ngọc",
+    "ct4": "Phú"
+  }, {
+    "date": "2026-08-29",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "L.Anh",
+    "ct4": "Đại"
+  }, {
+    "date": "2026-08-30",
+    "ct1": "H.Ngọc",
+    "ct2": null,
+    "ct3": "Liêm",
+    "ct4": "Thư"
+  }, {
+    "date": "2026-08-31",
+    "ct1": "Phú",
+    "ct2": null,
+    "ct3": "Đi",
+    "ct4": "Đức"
+  }, {
+    "date": "2026-09-01",
+    "ct1": "Đại",
+    "ct2": null,
+    "ct3": "Thư",
+    "ct4": "Nương"
+  }, {
+    "date": "2026-09-02",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "My"
+  }, {
+    "date": "2026-09-03",
+    "ct1": "Trang",
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Tùng"
+  }, {
+    "date": "2026-09-04",
+    "ct1": "Nương",
+    "ct2": null,
+    "ct3": "My",
+    "ct4": "Tài"
+  }, {
+    "date": "2026-09-05",
+    "ct1": "Đạt",
+    "ct2": null,
+    "ct3": "Vân",
+    "ct4": "L.Anh"
+  }, {
+    "date": "2026-09-06",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Tài",
+    "ct4": "Liêm"
+  }, {
+    "date": "2026-09-07",
+    "ct1": "M.Ngọc",
+    "ct2": null,
+    "ct3": "H.Ngọc",
+    "ct4": "Đi"
+  }, {
+    "date": "2026-09-08",
+    "ct1": "L.Anh",
+    "ct2": null,
+    "ct3": "Phú",
+    "ct4": "Như"
+  }, {
+    "date": "2026-09-09",
+    "ct1": "Liêm",
+    "ct2": null,
+    "ct3": "Đại",
+    "ct4": "Trang"
+  }, {
+    "date": "2026-09-10",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Như",
+    "ct4": "Thủy"
+  }, {
+    "date": "2026-09-11",
+    "ct1": "Thư",
+    "ct2": null,
+    "ct3": "Trang",
+    "ct4": "Đạt"
+  }, {
+    "date": "2026-09-12",
+    "ct1": "Đức",
+    "ct2": null,
+    "ct3": "Nương",
+    "ct4": "Vân"
+  }, {
+    "date": "2026-09-13",
+    "ct1": "Thủy",
+    "ct2": null,
+    "ct3": "Đạt",
+    "ct4": "M.Ngọc"
+  }, {
+    "date": "2026-09-14",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Tùng",
+    "ct4": "H.Ngọc"
+  }, {
+    "date": "2026-09-15",
+    "ct1": "Vân",
+    "ct2": null,
+    "ct3": "M.Ngọc",
+    "ct4": "Phú"
+  }, {
+    "date": "2026-09-16",
+    "ct1": "Tài",
+    "ct2": null,
+    "ct3": "L.Anh",
+    "ct4": "Đại"
+  }, {
+    "date": "2026-09-17",
+    "ct1": "H.Ngọc",
+    "ct2": null,
+    "ct3": "Liêm",
+    "ct4": "Thư"
+  }, {
+    "date": "2026-09-18",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Đi",
+    "ct4": "Đức"
+  }, {
+    "date": "2026-09-19",
+    "ct1": "Đại",
+    "ct2": null,
+    "ct3": "Thư",
+    "ct4": "Nương"
+  }, {
+    "date": "2026-09-20",
+    "ct1": "Như",
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "My"
+  }, {
+    "date": "2026-09-21",
+    "ct1": "Trang",
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Tùng"
+  }, {
+    "date": "2026-09-22",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "My",
+    "ct4": "Tài"
+  }, {
+    "date": "2026-09-23",
+    "ct1": "Đạt",
+    "ct2": null,
+    "ct3": "Vân",
+    "ct4": "L.Anh"
+  }, {
+    "date": "2026-09-24",
+    "ct1": "Tùng",
+    "ct2": null,
+    "ct3": "Tài",
+    "ct4": "Liêm"
+  }, {
+    "date": "2026-09-25",
+    "ct1": "M.Ngọc",
+    "ct2": null,
+    "ct3": "H.Ngọc",
+    "ct4": "Đi"
+  }, {
+    "date": "2026-09-26",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Phú",
+    "ct4": "Như"
+  }, {
+    "date": "2026-09-27",
+    "ct1": "Liêm",
+    "ct2": null,
+    "ct3": "Đại",
+    "ct4": "Trang"
+  }, {
+    "date": "2026-09-28",
+    "ct1": "Đi",
+    "ct2": null,
+    "ct3": "Như",
+    "ct4": "Thủy"
+  }, {
+    "date": "2026-09-29",
+    "ct1": "Thư",
+    "ct2": null,
+    "ct3": "Đức",
+    "ct4": "Đạt"
+  }, {
+    "date": "2026-09-30",
+    "ct1": null,
+    "ct2": null,
+    "ct3": "Thủy",
+    "ct4": "Vân"
+  }],
+  "absences": [{
+    "id": "a5",
+    "date": "2026-07-13",
+    "position": "NHM",
+    "absent": "Thủy",
+    "reason": "Phép",
+    "chosen": "Đạt",
+    "note": null
+  }, {
+    "id": "a6",
+    "date": "2026-07-17",
+    "position": "CD4",
+    "absent": "Thủy",
+    "reason": "Phép",
+    "chosen": "Liêm",
+    "note": null
+  }, {
+    "id": "a7",
+    "date": "2026-07-21",
+    "position": "TRỰC TRƯA",
+    "absent": "Trang",
+    "reason": "Phép",
+    "chosen": "Nương",
+    "note": null
+  }, {
+    "id": "a8",
+    "date": "2026-07-22",
+    "position": "NHM",
+    "absent": "Trang",
+    "reason": "Phép",
+    "chosen": "Đạt",
+    "note": null
+  }],
+  "worklogs": [{
+    "id": "n5",
+    "date": "2026-07-09",
+    "employee": "Thư",
+    "task": "Cập nhật phiếu nhiệt độ, nhật ký bảo dưỡng NHM",
+    "freq": "Ngày",
+    "status": null,
+    "shift": null,
+    "hours": null,
+    "note": null
+  }, {
+    "id": "m5",
+    "date": "2026-07-09",
+    "employee": "Nương",
+    "task": null,
+    "freq": "Tháng",
+    "status": "Chưa hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m6",
+    "date": "2026-07-09",
+    "employee": "Thư",
+    "task": "In phiếu mua máu, kẻ sổ mua/phát máu hàng tháng",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m7",
+    "date": "2026-07-09",
+    "employee": "Thư",
+    "task": "Thống kê báo cáo máu hàng tháng",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m8",
+    "date": "2026-07-09",
+    "employee": "Đại",
+    "task": "Ngoại kiểm hàng tháng XN1000 DV",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m9",
+    "date": "2026-07-10",
+    "employee": "My",
+    "task": "Tổng hợp báo cáo nội kiểm 7 test Alinity I (HBsAg, Anti HBs, Anti HCV, HBeAg, Anti HBe, HBc IgM, HAV IgM)",
+    "freq": "Tháng",
+    "status": "Chưa hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": "(COBAS)"
+  }, {
+    "id": "m10",
+    "date": "2026-07-10",
+    "employee": "Thư",
+    "task": "Ngoại kiểm truyền máu, nhóm máu",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m11",
+    "date": "2026-07-10",
+    "employee": "Thư",
+    "task": "Cập nhật phiếu nhiệt độ, nhật ký bảo dưỡng NHM",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m12",
+    "date": "2026-07-13",
+    "employee": "L.Anh",
+    "task": "Báo cáo nhật ký IQC CD4 máy 1&2",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m13",
+    "date": "2026-07-13",
+    "employee": "L.Anh",
+    "task": "Cập nhật bảo trì bảo dưỡng máy CD4",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m14",
+    "date": "2026-07-14",
+    "employee": "Tùng",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Cả ngày (7h-16h, 8 giờ)",
+    "hours": 8,
+    "note": null
+  }, {
+    "id": "m15",
+    "date": "2026-07-14",
+    "employee": "Thủy",
+    "task": "Báo cáo 5S phòng huyết học hàng quý",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m16",
+    "date": "2026-07-14",
+    "employee": "Thủy",
+    "task": "Tổng kết sổ lưu hủy mẫu miễn dịch (NV, DV)",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m17",
+    "date": "2026-07-14",
+    "employee": "Tài",
+    "task": "Chuẩn bị mẫu nội kiểm NS1/SR/HIV",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m18",
+    "date": "2026-07-14",
+    "employee": "Tài",
+    "task": "Báo cáo hồ sơ nội kiểm NS1/SR/HIV",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 2,
+    "note": null
+  }, {
+    "id": "m19",
+    "date": "2026-07-15",
+    "employee": "M.Ngọc",
+    "task": "Ngoại kiểm XN đông máu",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Cả ngày (7h-16h, 8 giờ)",
+    "hours": 8,
+    "note": null
+  }, {
+    "id": "m20",
+    "date": "2026-07-15",
+    "employee": "M.Ngọc",
+    "task": "Tổng hợp xem xét nội kiểm CN3000",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Cả ngày (7h-16h, 8 giờ)",
+    "hours": null,
+    "note": null
+  }, {
+    "id": "m21",
+    "date": "2026-07-15",
+    "employee": "M.Ngọc",
+    "task": "Pha chiết IQC test đông máu",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Cả ngày (7h-16h, 8 giờ)",
+    "hours": null,
+    "note": null
+  }, {
+    "id": "m22",
+    "date": "2026-07-15",
+    "employee": "H.Ngọc",
+    "task": "Ngoại kiểm miễn dịch/Cortisol/viêm gan + đánh giá khắc phục",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m23",
+    "date": "2026-07-16",
+    "employee": "Như",
+    "task": "Báo cáo nội kiểm CA125/CEA/CA19-9 Cobas 1",
+    "freq": "Tháng",
+    "status": "Chưa hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": "CA125"
+  }, {
+    "id": "m24",
+    "date": "2026-07-16",
+    "employee": "Đi",
+    "task": "Phiếu khử nhiễm/nhiệt độ/nhật ký sử dụng phòng MD",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m25",
+    "date": "2026-07-16",
+    "employee": "Đi",
+    "task": "Tổng hợp báo cáo thực hiện IQC hàng ngày",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": null,
+    "note": "HbsAg, Anti Hbs, A.HCV, HbeAg / module 1"
+  }, {
+    "id": "m26",
+    "date": "2026-07-16",
+    "employee": "Vân",
+    "task": "Lưu danh sách HIV",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": "Xong lot cũ, set mean sd lot mới, in QC lưu hồ sơ, theo dõi QC trên máy, cập nhật kết quả trên LC qc"
+  }, {
+    "id": "m27",
+    "date": "2026-07-17",
+    "employee": "Trang",
+    "task": "Báo cáo hồ sơ nội kiểm Advia 2",
+    "freq": "Tháng",
+    "status": "Hoàn thành",
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m28",
+    "date": "2026-07-17",
+    "employee": "Đại",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m29",
+    "date": "2026-07-20",
+    "employee": "Nương",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m30",
+    "date": "2026-07-20",
+    "employee": "Thủy",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m31",
+    "date": "2026-07-21",
+    "employee": "M.Ngọc",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m32",
+    "date": "2026-07-21",
+    "employee": "My",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m33",
+    "date": "2026-07-22",
+    "employee": "H.Ngọc",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m34",
+    "date": "2026-07-22",
+    "employee": "Vân",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m35",
+    "date": "2026-07-23",
+    "employee": "Phú",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m36",
+    "date": "2026-07-23",
+    "employee": "Tài",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m37",
+    "date": "2026-07-23",
+    "employee": "Tùng",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Cả ngày (7h-16h, 8 giờ)",
+    "hours": 8,
+    "note": null
+  }, {
+    "id": "m38",
+    "date": "2026-07-24",
+    "employee": "Đại",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m39",
+    "date": "2026-07-24",
+    "employee": "H.Ngọc",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": "Sáng (7h-11h, 4 giờ)",
+    "hours": 4,
+    "note": null
+  }, {
+    "id": "m40",
+    "date": "2026-07-24",
+    "employee": "L.Anh",
+    "task": null,
+    "freq": "Tháng",
+    "status": null,
+    "shift": null,
+    "hours": null,
+    "note": null
+  }]
+};
+const POSITIONS = ["TRỰC NGÀY", "TRỰC ĐÊM", "PXDV", "NHẬN MẪU", "THÔNG TẦM HH", "P.MIỄN DỊCH", "CD4", "TRỰC TRƯA", "NHM", "ELISA (ANA,DS,LKM1)", "TB-ĐM-DNT", "BÁO CÁO/CÔNG TÁC"];
+const FREQS = ["Ngày", "Tháng", "Quý", "Năm", "Định kỳ"];
+const REASONS = ["Phép", "Đột xuất", "Ốm/KB-HS"];
+const SHIFTS = [{
+  label: "Sáng (7h-11h, 4 giờ)",
+  hours: 4
+}, {
+  label: "Cả ngày (7h-16h, 8 giờ)",
+  hours: 8
+}];
+const COLORS = {
+  navy: "#0F3D3E",
+  teal: "#0D9488",
+  tealLight: "#CCFBF1",
+  amber: "#D97706",
+  red: "#DC2626",
+  green: "#059669"
+};
+
+/* ============================================================== ICONS (inline SVG, no external deps) */
+function Icon({
+  children,
+  size = 16,
+  ...rest
+}) {
+  return /*#__PURE__*/React.createElement("svg", {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    ...rest
+  }, children);
+}
+const LayoutDashboard = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("rect", {
+  x: "3",
+  y: "3",
+  width: "7",
+  height: "9",
+  rx: "1"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "14",
+  y: "3",
+  width: "7",
+  height: "5",
+  rx: "1"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "14",
+  y: "12",
+  width: "7",
+  height: "9",
+  rx: "1"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "3",
+  y: "16",
+  width: "7",
+  height: "5",
+  rx: "1"
+}));
+const Users = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"
+}), /*#__PURE__*/React.createElement("circle", {
+  cx: "9",
+  cy: "7",
+  r: "4"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M23 21v-2a4 4 0 0 0-3-3.87"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16 3.13a4 4 0 0 1 0 7.75"
+}));
+const ClipboardList = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("rect", {
+  x: "4",
+  y: "3",
+  width: "16",
+  height: "18",
+  rx: "2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M9 3v3h6V3"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 11h8M8 15h8M8 19h5"
+}));
+const Repeat = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M17 2l4 4-4 4"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M3 11V9a4 4 0 0 1 4-4h14"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M7 22l-4-4 4-4"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M21 13v2a4 4 0 0 1-4 4H3"
+}));
+const BarChart3 = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M3 3v18h18"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "7",
+  y: "12",
+  width: "3",
+  height: "6"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "12",
+  y: "8",
+  width: "3",
+  height: "10"
+}), /*#__PURE__*/React.createElement("rect", {
+  x: "17",
+  y: "5",
+  width: "3",
+  height: "13"
+}));
+const Plus = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M12 5v14M5 12h14"
+}));
+const Trash2 = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M3 6h18"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+}));
+const ClipboardPaste = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("rect", {
+  x: "4",
+  y: "4",
+  width: "16",
+  height: "17",
+  rx: "2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M9 4V2h6v2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M9 12h6M9 16h6"
+}));
+const ChevronRight = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M9 18l6-6-6-6"
+}));
+const AlertTriangle = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 9v4M12 17h.01"
+}));
+const Calendar = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("rect", {
+  x: "3",
+  y: "4",
+  width: "18",
+  height: "18",
+  rx: "2"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M16 2v4M8 2v4M3 10h18"
+}));
+const ArrowLeft = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M19 12H5M12 19l-7-7 7-7"
+}));
+const Check = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M20 6L9 17l-5-5"
+}));
+const Pencil = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
+}));
+const Upload = p => /*#__PURE__*/React.createElement(Icon, p, /*#__PURE__*/React.createElement("path", {
+  d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M17 8l-5-5-5 5"
+}), /*#__PURE__*/React.createElement("path", {
+  d: "M12 3v12"
+}));
+
+/* ============================================================== STORAGE */
+const KEYS = {
+  staff: "kpi_staff",
+  tasks: "kpi_tasks",
+  ct: "kpi_ct",
+  absences: "kpi_absences",
+  worklogs: "kpi_worklogs"
+};
+async function loadAll() {
+  const out = {};
+  for (const [k, storageKey] of Object.entries(KEYS)) {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      out[k] = raw ? JSON.parse(raw) : SEED[k];
+    } catch {
+      out[k] = SEED[k];
+    }
+  }
+  return out;
+}
+async function saveKey(k, value) {
+  try {
+    window.localStorage.setItem(KEYS[k], JSON.stringify(value));
+  } catch (e) {
+    console.error("save failed", k, e);
+  }
+}
+
+/* ============================================================== UTILS */
+const uid = p => p + Math.random().toString(36).slice(2, 9);
+const fmtDate = iso => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+};
+const monthKey = iso => (iso || "").slice(0, 7);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+function parseFlexDate(s) {
+  s = (s || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  return null;
+}
+function normName(v, staffList) {
+  if (!v) return null;
+  const hit = staffList.find(s => s.toUpperCase() === v.trim().toUpperCase());
+  return hit || v.trim();
+}
+
+/* CT1->CT4 cascading suggestion: skip absent-that-day or already-chosen-that-day */
+function suggestSubstitute(absence, allAbsences, ctSchedule) {
+  const day = ctSchedule.find(c => c.date === absence.date);
+  if (!day) return null;
+  const candidates = [day.ct1, day.ct2, day.ct3, day.ct4].filter(Boolean);
+  const sameDayAbsent = allAbsences.filter(a => a.date === absence.date).map(a => a.absent);
+  const sameDayChosen = allAbsences.filter(a => a.date === absence.date && a.id !== absence.id).map(a => a.chosen).filter(Boolean);
+  for (const c of candidates) {
+    if (c === absence.absent) continue;
+    if (sameDayAbsent.includes(c)) continue;
+    if (sameDayChosen.includes(c)) continue;
+    return c;
+  }
+  return null;
+}
+
+/* Per-employee, per-month KPI computation (mirrors the Excel DASHBOARD logic) */
+function computeEmployeeStats(emp, month, tasks, worklogs) {
+  const empTasks = tasks.filter(t => t.employee === emp);
+  const dailyLogs = worklogs.filter(w => w.employee === emp && w.freq === "Ngày" && monthKey(w.date) === month);
+  const dailyGhiNhan = dailyLogs.length;
+  const dailyDat = dailyLogs.filter(w => w.status === "Đạt").length;
+  const dailyPct = dailyGhiNhan ? dailyDat / dailyGhiNhan : null;
+  const monthlyRequired = empTasks.filter(t => t.freq !== "Ngày").length;
+  const monthlyLogs = worklogs.filter(w => w.employee === emp && w.freq !== "Ngày" && monthKey(w.date) === month);
+  const monthlyDone = monthlyLogs.filter(w => w.status === "Hoàn thành").length;
+  const monthlyPct = monthlyRequired ? monthlyDone / monthlyRequired : null;
+  const hoursDone = monthlyLogs.filter(w => w.status === "Hoàn thành").reduce((s, w) => s + (w.hours || 0), 0);
+  const hoursTodo = monthlyLogs.filter(w => w.status === "Chưa hoàn thành" || !w.status).reduce((s, w) => s + (w.hours || 0), 0);
+  const hoursTotal = hoursDone + hoursTodo;
+  const denom = dailyGhiNhan + monthlyRequired;
+  const kpi = denom ? (dailyDat + monthlyDone) / denom : null;
+  const rating = classForRating(kpi);
+  return {
+    dailyGhiNhan,
+    dailyDat,
+    dailyPct,
+    monthlyRequired,
+    monthlyDone,
+    monthlyPct,
+    hoursDone,
+    hoursTodo,
+    hoursTotal,
+    kpi,
+    rating
+  };
+}
+function computeTaskCompletion(emp, tasks, worklogs) {
+  const empTasks = tasks.filter(t => t.employee === emp);
+  const rows = empTasks.map(t => {
+    const logs = worklogs.filter(w => w.employee === emp && w.task === t.content);
+    const doneLogs = logs.filter(w => t.freq === "Ngày" ? w.status === "Đạt" : w.status === "Hoàn thành");
+    const lastDone = doneLogs.length ? doneLogs.map(w => w.date).sort().slice(-1)[0] : null;
+    return {
+      ...t,
+      done: doneLogs.length > 0,
+      lastDone
+    };
+  });
+  const total = rows.length;
+  const done = rows.filter(r => r.done).length;
+  return {
+    rows,
+    total,
+    done,
+    notDone: total - done,
+    pct: total ? done / total : null
+  };
+}
+function App() {
+  const [loading, setLoading] = useState(true);
+  const [staff, setStaff] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [ct, setCt] = useState([]);
+  const [absences, setAbsences] = useState([]);
+  const [worklogs, setWorklogs] = useState([]);
+  const [tab, setTab] = useState("dashboard");
+  const [month, setMonth] = useState(todayISO().slice(0, 7));
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [savedAt, setSavedAt] = useState(null);
+  const [ioMsg, setIoMsg] = useState("");
+  const importFileRef = React.useRef(null);
+  const exportData = () => {
+    const payload = { staff, tasks, ct, absences, worklogs, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}_${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+    a.href = url;
+    a.download = `kpi_backup_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setIoMsg("Đã xuất file sao lưu.");
+  };
+  const onImportFile = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        const hasAny = ["staff", "tasks", "ct", "absences", "worklogs"].some((k) => Array.isArray(data[k]));
+        if (!hasAny) throw new Error("invalid");
+        if (!window.confirm("Nhập dữ liệu từ file sẽ THAY THẾ toàn bộ dữ liệu hiện tại. Tiếp tục?")) return;
+        if (Array.isArray(data.staff)) update.staff(data.staff);
+        if (Array.isArray(data.tasks)) update.tasks(data.tasks);
+        if (Array.isArray(data.ct)) update.ct(data.ct);
+        if (Array.isArray(data.absences)) update.absences(data.absences);
+        if (Array.isArray(data.worklogs)) update.worklogs(data.worklogs);
+        setIoMsg("Đã nhập dữ liệu thành công.");
+      } catch (err) {
+        setIoMsg("File không hợp lệ — không đọc được dữ liệu.");
+      }
+    };
+    reader.readAsText(file);
+  };
+  const markSaved = () => setSavedAt(new Date());
+  useEffect(() => {
+    loadAll().then(d => {
+      setStaff(d.staff);
+      setTasks(d.tasks);
+      setCt(d.ct);
+      setAbsences(d.absences);
+      setWorklogs(d.worklogs);
+      setLoading(false);
+    });
+  }, []);
+  const update = {
+    staff: v => {
+      setStaff(v);
+      saveKey("staff", v);
+      markSaved();
+    },
+    tasks: v => {
+      setTasks(v);
+      saveKey("tasks", v);
+      markSaved();
+    },
+    ct: v => {
+      setCt(v);
+      saveKey("ct", v);
+      markSaved();
+    },
+    absences: v => {
+      setAbsences(v);
+      saveKey("absences", v);
+      markSaved();
+    },
+    worklogs: v => {
+      setWorklogs(v);
+      saveKey("worklogs", v);
+      markSaved();
+    }
+  };
+  const goToEmployee = name => {
+    setSelectedEmployee(name);
+    setTab("employee");
+  };
+  if (loading) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-center h-screen bg-slate-50 text-slate-400 text-sm"
+    }, "Đang tải dữ liệu…");
+  }
+  const NAV = [{
+    id: "dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard
+  }, {
+    id: "staff",
+    label: "Nhân sự & Nhiệm vụ",
+    icon: Users
+  }, {
+    id: "worklog",
+    label: "Chi tiết công việc",
+    icon: ClipboardList
+  }, {
+    id: "shift",
+    label: "Thế trực",
+    icon: Repeat
+  }, {
+    id: "stats",
+    label: "Thống kê",
+    icon: BarChart3
+  }];
+  return /*#__PURE__*/React.createElement("div", {
+    className: "flex h-screen bg-slate-50 text-slate-800",
+    style: {
+      fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif"
+    }
+  }, /*#__PURE__*/React.createElement("aside", {
+    className: "w-56 shrink-0 bg-[#0F3D3E] text-white flex flex-col"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "px-5 py-5 border-b border-white/10"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-lg font-bold leading-tight"
+  }, "KPI Lab"), /*#__PURE__*/React.createElement("div", {
+    className: "text-[11px] text-teal-200/70 mt-0.5"
+  }, "Quản lý công việc & thế trực")), /*#__PURE__*/React.createElement("nav", {
+    className: "flex-1 py-3"
+  }, NAV.map(n => {
+    const Icon = n.icon;
+    const active = tab === n.id;
+    return /*#__PURE__*/React.createElement("button", {
+      key: n.id,
+      onClick: () => setTab(n.id),
+      className: `w-full flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${active ? "bg-white/10 text-white border-r-2 border-teal-400" : "text-teal-100/70 hover:bg-white/5 hover:text-white"}`
+    }, /*#__PURE__*/React.createElement(Icon, {
+      size: 17
+    }), n.label);
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "px-5 py-4 text-[11px] border-t border-white/10"
+  }, savedAt ? /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5 text-teal-300"
+  }, /*#__PURE__*/React.createElement(Check, { size: 12 }), `Đã lưu lúc ${savedAt.getHours().toString().padStart(2, "0")}:${savedAt.getMinutes().toString().padStart(2, "0")}:${savedAt.getSeconds().toString().padStart(2, "0")}`) : /*#__PURE__*/React.createElement("div", {
+    className: "text-teal-200/50"
+  }, "Dữ liệu lưu tự động trên trình duyệt này.")), /*#__PURE__*/React.createElement("div", {
+    className: "px-5 pb-3 text-[10px] text-teal-200/40 leading-snug"
+  }, "Lưu ý: dữ liệu chỉ lưu trên trình duyệt/thiết bị này, không đồng bộ sang máy khác. Xoá dữ liệu duyệt web hoặc mở bằng trình duyệt khác sẽ mất dữ liệu."), /*#__PURE__*/React.createElement("div", {
+    className: "px-5 pb-4 flex gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: exportData,
+    className: "flex-1 inline-flex items-center justify-center gap-1 bg-white/10 hover:bg-white/20 text-white text-[11px] rounded-md px-2 py-1.5"
+  }, "⬇ Xuất dữ liệu"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => importFileRef.current && importFileRef.current.click(),
+    className: "flex-1 inline-flex items-center justify-center gap-1 bg-white/10 hover:bg-white/20 text-white text-[11px] rounded-md px-2 py-1.5"
+  }, "⬆ Nhập dữ liệu")), /*#__PURE__*/React.createElement("input", {
+    ref: importFileRef,
+    type: "file",
+    accept: ".json,application/json",
+    onChange: onImportFile,
+    className: "hidden"
+  }), ioMsg && /*#__PURE__*/React.createElement("div", {
+    className: "px-5 pb-3 text-[10px] text-teal-200/70"
+  }, ioMsg)), /*#__PURE__*/React.createElement("main", {
+    className: "flex-1 overflow-y-auto"
+  }, tab === "dashboard" && /*#__PURE__*/React.createElement(DashboardTab, {
+    staff: staff,
+    tasks: tasks,
+    worklogs: worklogs,
+    absences: absences,
+    month: month,
+    setMonth: setMonth,
+    onEmployee: goToEmployee
+  }), tab === "staff" && /*#__PURE__*/React.createElement(StaffTab, {
+    staff: staff,
+    setStaff: update.staff,
+    tasks: tasks,
+    setTasks: update.tasks
+  }), tab === "worklog" && /*#__PURE__*/React.createElement(WorkLogTab, {
+    staff: staff,
+    tasks: tasks,
+    worklogs: worklogs,
+    setWorklogs: update.worklogs
+  }), tab === "shift" && /*#__PURE__*/React.createElement(ShiftTab, {
+    staff: staff,
+    ct: ct,
+    setCt: update.ct,
+    absences: absences,
+    setAbsences: update.absences
+  }), tab === "stats" && /*#__PURE__*/React.createElement(StatsTab, {
+    staff: staff,
+    tasks: tasks,
+    worklogs: worklogs,
+    absences: absences,
+    onEmployee: goToEmployee
+  }), tab === "employee" && /*#__PURE__*/React.createElement(EmployeeDetailTab, {
+    name: selectedEmployee,
+    staff: staff,
+    tasks: tasks,
+    worklogs: worklogs,
+    absences: absences,
+    month: month,
+    onBack: () => setTab("dashboard")
+  })));
+}
+
+/* ============================================================== SHARED UI BITS */
+function Card({
+  children,
+  className = ""
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: `bg-white rounded-lg border border-slate-200 ${className}`
+  }, children);
+}
+function PageHeader({
+  title,
+  subtitle,
+  right
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "flex items-start justify-between px-8 py-6 border-b border-slate-200 bg-white sticky top-0 z-10"
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
+    className: "text-xl font-bold text-slate-900"
+  }, title), subtitle && /*#__PURE__*/React.createElement("p", {
+    className: "text-sm text-slate-500 mt-0.5"
+  }, subtitle)), right);
+}
+function StatCard({
+  label,
+  value,
+  color = "#0D9488",
+  suffix = ""
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "bg-white rounded-lg border border-slate-200 p-4",
+    style: {
+      borderLeft: `3px solid ${color}`
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-[11px] font-medium text-slate-500 uppercase tracking-wide"
+  }, label), /*#__PURE__*/React.createElement("div", {
+    className: "text-2xl font-bold mt-1",
+    style: {
+      color
+    }
+  }, value, suffix));
+}
+function Badge({
+  children,
+  tone = "slate"
+}) {
+  const tones = {
+    green: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    amber: "bg-amber-50 text-amber-700 border-amber-200",
+    red: "bg-red-50 text-red-700 border-red-200",
+    slate: "bg-slate-100 text-slate-600 border-slate-200",
+    teal: "bg-teal-50 text-teal-700 border-teal-200"
+  };
+  return /*#__PURE__*/React.createElement("span", {
+    className: `inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${tones[tone]}`
+  }, children);
+}
+function classForRating(kpi) {
+  if (kpi === null) return {
+    label: "—",
+    tone: "slate"
+  };
+  if (kpi >= 0.9) return {
+    label: "Tốt",
+    tone: "green"
+  };
+  if (kpi >= 0.7) return {
+    label: "Cần chú ý",
+    tone: "amber"
+  };
+  return {
+    label: "Cần cải thiện",
+    tone: "red"
+  };
+}
+
+/* ============================================================== LIGHTWEIGHT SVG CHARTS (no external deps) */
+function SimpleBarChart({
+  data,
+  series,
+  stacked = false,
+  height = 240,
+  unit = ""
+}) {
+  const W = 760,
+    H = height,
+    padL = 40,
+    padB = 70,
+    padT = 10,
+    padR = 10;
+  const plotW = W - padL - padR,
+    plotH = H - padT - padB;
+  const maxVal = Math.max(1, ...data.map(d => stacked ? series.reduce((s, sr) => s + (d[sr.key] || 0), 0) : Math.max(...series.map(sr => d[sr.key] || 0))));
+  const n = Math.max(data.length, 1);
+  const groupW = plotW / n;
+  const barW = stacked ? groupW * 0.55 : groupW * 0.7 / series.length;
+  const [hover, setHover] = useState(null);
+  return /*#__PURE__*/React.createElement("div", {
+    style: {
+      overflowX: "auto"
+    }
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "100%",
+    viewBox: `0 0 ${W} ${H}`,
+    style: {
+      minWidth: 500
+    }
+  }, [0, 0.25, 0.5, 0.75, 1].map(f => /*#__PURE__*/React.createElement("line", {
+    key: f,
+    x1: padL,
+    x2: W - padR,
+    y1: padT + plotH * (1 - f),
+    y2: padT + plotH * (1 - f),
+    stroke: "#eef2f2",
+    strokeWidth: "1"
+  })), data.map((d, i) => {
+    const gx = padL + i * groupW;
+    let yOffset = 0;
+    return /*#__PURE__*/React.createElement("g", {
+      key: i
+    }, series.map((sr, si) => {
+      const val = d[sr.key] || 0;
+      const h = val / maxVal * plotH;
+      const x = stacked ? gx + (groupW - barW) / 2 : gx + (groupW - series.length * barW) / 2 + si * barW;
+      const y = stacked ? padT + plotH - yOffset - h : padT + plotH - h;
+      if (stacked) yOffset += h;
+      return /*#__PURE__*/React.createElement("rect", {
+        key: sr.key,
+        x: x,
+        y: y,
+        width: Math.max(barW - 2, 1),
+        height: Math.max(h, 0),
+        fill: sr.color,
+        rx: "2",
+        onMouseEnter: () => setHover({
+          name: d.name,
+          key: sr.key,
+          val
+        }),
+        onMouseLeave: () => setHover(null)
+      });
+    }), /*#__PURE__*/React.createElement("text", {
+      x: gx + groupW / 2,
+      y: H - padB + 14,
+      fontSize: "10",
+      fill: "#64748b",
+      textAnchor: "end",
+      transform: `rotate(-35 ${gx + groupW / 2} ${H - padB + 14})`
+    }, d.name));
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: padL,
+    x2: padL,
+    y1: padT,
+    y2: padT + plotH,
+    stroke: "#cbd5e1"
+  }), /*#__PURE__*/React.createElement("line", {
+    x1: padL,
+    x2: W - padR,
+    y1: padT + plotH,
+    y2: padT + plotH,
+    stroke: "#cbd5e1"
+  }), [0, 0.5, 1].map(f => /*#__PURE__*/React.createElement("text", {
+    key: f,
+    x: padL - 6,
+    y: padT + plotH * (1 - f) + 3,
+    fontSize: "10",
+    fill: "#94a3b8",
+    textAnchor: "end"
+  }, Math.round(maxVal * f), unit))), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-4 justify-center mt-1 flex-wrap"
+  }, series.map(sr => /*#__PURE__*/React.createElement("div", {
+    key: sr.key,
+    className: "flex items-center gap-1.5 text-xs text-slate-600"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 10,
+      height: 10,
+      background: sr.color,
+      borderRadius: 2,
+      display: "inline-block"
+    }
+  }), sr.label || sr.key))), hover && /*#__PURE__*/React.createElement("div", {
+    className: "text-center text-xs text-slate-500 mt-1"
+  }, hover.name, " — ", hover.key, ": ", hover.val, unit));
+}
+function SimplePieChart({
+  data,
+  size = 220
+}) {
+  const total = data.reduce((s, d) => s + d.value, 0) || 1;
+  const r = size / 2 - 8,
+    cx = size / 2,
+    cy = size / 2;
+  let angle = -90;
+  const slices = data.map(d => {
+    const frac = d.value / total;
+    const start = angle;
+    const sweep = frac * 360;
+    angle += sweep;
+    const end = angle;
+    const toXY = deg => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+    const [x1, y1] = toXY(start),
+      [x2, y2] = toXY(end);
+    const large = sweep > 180 ? 1 : 0;
+    const path = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+    return {
+      ...d,
+      path,
+      pct: Math.round(frac * 100)
+    };
+  });
+  return /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-6 justify-center flex-wrap"
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: size,
+    height: size,
+    viewBox: `0 0 ${size} ${size}`
+  }, slices.map((s, i) => /*#__PURE__*/React.createElement("path", {
+    key: i,
+    d: s.path,
+    fill: s.color,
+    stroke: "#fff",
+    strokeWidth: "2"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "space-y-1.5"
+  }, slices.map((s, i) => /*#__PURE__*/React.createElement("div", {
+    key: i,
+    className: "flex items-center gap-2 text-sm text-slate-600"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      width: 10,
+      height: 10,
+      background: s.color,
+      borderRadius: 2,
+      display: "inline-block"
+    }
+  }), s.name, ": ", /*#__PURE__*/React.createElement("span", {
+    className: "font-semibold text-slate-800"
+  }, s.value), " (", s.pct, "%)"))));
+}
+
+/* ============================================================== DASHBOARD TAB */
+function DashboardTab({
+  staff,
+  tasks,
+  worklogs,
+  absences,
+  month,
+  setMonth,
+  onEmployee
+}) {
+  const rows = useMemo(() => staff.map(s => ({
+    name: s,
+    ...computeEmployeeStats(s, month, tasks, worklogs)
+  })), [staff, tasks, worklogs, month]);
+  const totalStaff = staff.length;
+  const avgKpi = useMemo(() => {
+    const vals = rows.map(r => r.kpi).filter(v => v !== null);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  }, [rows]);
+  const good = rows.filter(r => r.rating.label === "Tốt").length;
+  const warn = rows.filter(r => r.rating.label === "Cần chú ý").length;
+  const bad = rows.filter(r => r.rating.label === "Cần cải thiện").length;
+  const totalHours = rows.reduce((s, r) => s + r.hoursTotal, 0);
+  const chartData = rows.filter(r => r.kpi !== null).map(r => ({
+    name: r.name,
+    KPI: Math.round(r.kpi * 100)
+  }));
+  const hoursData = rows.filter(r => r.hoursTotal > 0).map(r => ({
+    name: r.name,
+    "Hoàn thành": r.hoursDone,
+    "Chưa hoàn thành": r.hoursTodo
+  }));
+  const pieData = [{
+    name: "Tốt",
+    value: good,
+    color: COLORS.green
+  }, {
+    name: "Cần chú ý",
+    value: warn,
+    color: COLORS.amber
+  }, {
+    name: "Cần cải thiện",
+    value: bad,
+    color: COLORS.red
+  }].filter(d => d.value > 0);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(PageHeader, {
+    title: "Dashboard KPI theo tháng",
+    subtitle: "Tổng quan hiệu quả công việc toàn khoa",
+    right: /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement(Calendar, {
+      size: 16,
+      className: "text-slate-400"
+    }), /*#__PURE__*/React.createElement("input", {
+      type: "month",
+      value: month,
+      onChange: e => setMonth(e.target.value),
+      className: "border border-slate-300 rounded-md px-3 py-1.5 text-sm"
+    }))
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "p-8 space-y-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-6 gap-4"
+  }, /*#__PURE__*/React.createElement(StatCard, {
+    label: "Tổng nhân viên",
+    value: totalStaff,
+    color: COLORS.navy
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "KPI trung bình",
+    value: avgKpi !== null ? Math.round(avgKpi * 100) : "—",
+    suffix: avgKpi !== null ? "%" : "",
+    color: COLORS.teal
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Xếp loại Tốt",
+    value: good,
+    color: COLORS.green
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Cần chú ý",
+    value: warn,
+    color: COLORS.amber
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Cần cải thiện",
+    value: bad,
+    color: COLORS.red
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Tổng giờ công",
+    value: totalHours,
+    suffix: " giờ",
+    color: COLORS.teal
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-6"
+  }, /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "KPI tổng hợp theo nhân viên"), /*#__PURE__*/React.createElement(SimpleBarChart, {
+    data: chartData,
+    series: [{
+      key: "KPI",
+      color: COLORS.teal,
+      label: "KPI"
+    }],
+    unit: "%",
+    height: 240
+  })), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Phân bố xếp loại"), /*#__PURE__*/React.createElement(SimplePieChart, {
+    data: pieData,
+    size: 220
+  }))), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Giờ công theo nhân viên (hoàn thành / chưa hoàn thành)"), /*#__PURE__*/React.createElement(SimpleBarChart, {
+    data: hoursData,
+    stacked: true,
+    height: 260,
+    series: [{
+      key: "Hoàn thành",
+      color: COLORS.green,
+      label: "Hoàn thành"
+    }, {
+      key: "Chưa hoàn thành",
+      color: COLORS.red,
+      label: "Chưa hoàn thành"
+    }]
+  })), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-3"
+  }, "Nhân viên"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Việc ngày", /*#__PURE__*/React.createElement("br", null), "ghi nhận"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Việc ngày", /*#__PURE__*/React.createElement("br", null), "đạt"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Việc tháng+", /*#__PURE__*/React.createElement("br", null), "cần làm"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Việc tháng+", /*#__PURE__*/React.createElement("br", null), "hoàn thành"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Giờ HT"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Giờ chưa HT"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "KPI"), /*#__PURE__*/React.createElement("th", {
+    className: "px-3 py-3 text-center"
+  }, "Xếp loại"))), /*#__PURE__*/React.createElement("tbody", null, rows.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.name,
+    className: "border-b border-slate-100 last:border-0 hover:bg-slate-50"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-2.5"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => onEmployee(r.name),
+    className: "text-teal-700 font-medium hover:underline flex items-center gap-1"
+  }, r.name, " ", /*#__PURE__*/React.createElement(ChevronRight, {
+    size: 13
+  }))), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.dailyGhiNhan), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.dailyDat), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.monthlyRequired), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.monthlyDone), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.hoursDone), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center text-slate-600"
+  }, r.hoursTodo), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center font-semibold",
+    style: {
+      color: r.kpi !== null ? r.kpi >= 0.9 ? COLORS.green : r.kpi >= 0.7 ? COLORS.amber : COLORS.red : "#94a3b8"
+    }
+  }, r.kpi !== null ? Math.round(r.kpi * 100) + "%" : "—"), /*#__PURE__*/React.createElement("td", {
+    className: "px-3 py-2.5 text-center"
+  }, /*#__PURE__*/React.createElement(Badge, {
+    tone: r.rating.tone
+  }, r.rating.label)))))))));
+}
+
+/* ============================================================== STAFF & TASKS TAB */
+function StaffTab({
+  staff,
+  setStaff,
+  tasks,
+  setTasks
+}) {
+  const [newStaff, setNewStaff] = useState("");
+  const [filterEmp, setFilterEmp] = useState("Tất cả");
+  const [form, setForm] = useState({
+    employee: staff[0] || "",
+    group: "",
+    content: "",
+    freq: "Tháng"
+  });
+  const addStaff = () => {
+    const name = newStaff.trim();
+    if (!name || staff.includes(name)) return;
+    setStaff([...staff, name]);
+    setNewStaff("");
+  };
+  const removeStaff = name => {
+    if (!confirm(`Xoá nhân viên "${name}"? (không xoá nhiệm vụ/lịch sử liên quan)`)) return;
+    setStaff(staff.filter(s => s !== name));
+  };
+  const addTask = () => {
+    if (!form.employee || !form.content.trim()) return;
+    setTasks([...tasks, {
+      id: uid("t"),
+      ...form,
+      content: form.content.trim()
+    }]);
+    setForm({
+      ...form,
+      content: ""
+    });
+  };
+  const removeTask = id => setTasks(tasks.filter(t => t.id !== id));
+  const shownTasks = filterEmp === "Tất cả" ? tasks : tasks.filter(t => t.employee === filterEmp);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(PageHeader, {
+    title: "Nhân sự & Nhiệm vụ",
+    subtitle: "Danh sách nhân viên và danh mục nhiệm vụ được phân công"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "p-8 grid grid-cols-3 gap-6"
+  }, /*#__PURE__*/React.createElement(Card, {
+    className: "p-4 col-span-1 h-fit"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Danh sách nhân viên (", staff.length, ")"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mb-3"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: newStaff,
+    onChange: e => setNewStaff(e.target.value),
+    placeholder: "Tên nhân viên mới",
+    className: "flex-1 border border-slate-300 rounded-md px-2.5 py-1.5 text-sm",
+    onKeyDown: e => e.key === "Enter" && addStaff()
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: addStaff,
+    className: "bg-teal-700 text-white rounded-md px-3 text-sm flex items-center gap-1 hover:bg-teal-800"
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 14
+  }), " Thêm")), /*#__PURE__*/React.createElement("div", {
+    className: "max-h-[60vh] overflow-y-auto divide-y divide-slate-100"
+  }, staff.map(s => /*#__PURE__*/React.createElement("div", {
+    key: s,
+    className: "flex items-center justify-between py-1.5 text-sm"
+  }, /*#__PURE__*/React.createElement("span", null, s), /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeStaff(s),
+    className: "text-slate-300 hover:text-red-500"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 14
+  })))))), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4 col-span-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700"
+  }, "Danh mục nhiệm vụ"), /*#__PURE__*/React.createElement("select", {
+    value: filterEmp,
+    onChange: e => setFilterEmp(e.target.value),
+    className: "border border-slate-300 rounded-md px-2 py-1 text-sm"
+  }, /*#__PURE__*/React.createElement("option", null, "Tất cả"), staff.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s
+  }, s)))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-12 gap-2 mb-4 items-center bg-slate-50 p-3 rounded-md"
+  }, /*#__PURE__*/React.createElement("select", {
+    value: form.employee,
+    onChange: e => setForm({
+      ...form,
+      employee: e.target.value
+    }),
+    className: "col-span-2 border border-slate-300 rounded-md px-2 py-1.5 text-sm"
+  }, staff.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s
+  }, s))), /*#__PURE__*/React.createElement("input", {
+    value: form.group,
+    onChange: e => setForm({
+      ...form,
+      group: e.target.value
+    }),
+    placeholder: "Nhóm việc",
+    className: "col-span-2 border border-slate-300 rounded-md px-2 py-1.5 text-sm"
+  }), /*#__PURE__*/React.createElement("input", {
+    value: form.content,
+    onChange: e => setForm({
+      ...form,
+      content: e.target.value
+    }),
+    placeholder: "Nội dung nhiệm vụ",
+    className: "col-span-5 border border-slate-300 rounded-md px-2 py-1.5 text-sm",
+    onKeyDown: e => e.key === "Enter" && addTask()
+  }), /*#__PURE__*/React.createElement("select", {
+    value: form.freq,
+    onChange: e => setForm({
+      ...form,
+      freq: e.target.value
+    }),
+    className: "col-span-2 border border-slate-300 rounded-md px-2 py-1.5 text-sm"
+  }, FREQS.map(f => /*#__PURE__*/React.createElement("option", {
+    key: f
+  }, f))), /*#__PURE__*/React.createElement("button", {
+    onClick: addTask,
+    className: "col-span-1 bg-teal-700 text-white rounded-md py-1.5 flex items-center justify-center hover:bg-teal-800"
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 16
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "max-h-[55vh] overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "py-2"
+  }, "Nhân viên"), /*#__PURE__*/React.createElement("th", null, "Nhóm"), /*#__PURE__*/React.createElement("th", null, "Nội dung"), /*#__PURE__*/React.createElement("th", null, "Tần suất"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, shownTasks.map(t => /*#__PURE__*/React.createElement("tr", {
+    key: t.id,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "py-2 text-teal-700 font-medium"
+  }, t.employee), /*#__PURE__*/React.createElement("td", {
+    className: "text-slate-500"
+  }, t.group), /*#__PURE__*/React.createElement("td", {
+    className: "pr-3"
+  }, t.content), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement(Badge, {
+    tone: "teal"
+  }, t.freq)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeTask(t.id),
+    className: "text-slate-300 hover:text-red-500"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 14
+  })))))))))));
+}
+
+/* ============================================================== WORK LOG TAB (merged KPI ngay + thang) */
+function WorkLogTab({
+  staff,
+  tasks,
+  worklogs,
+  setWorklogs
+}) {
+  const blankForm = {
+    date: todayISO(),
+    employee: staff[0] || "",
+    taskId: "",
+    status: "",
+    shift: "",
+    note: ""
+  };
+  const [form, setForm] = useState(blankForm);
+  const [filterEmp, setFilterEmp] = useState("Tất cả");
+  const [editingId, setEditingId] = useState(null);
+  const [planStart, setPlanStart] = useState(() => {
+    const d = new Date();
+    const day = d.getDay();
+    let diff = (8 - day) % 7;
+    if (diff === 0) diff = 7;
+    d.setDate(d.getDate() + diff);
+    return d.toISOString().slice(0, 10);
+  });
+  const weekDays = useMemo(() => {
+    const start = new Date(planStart);
+    const dayNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    return Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(start);
+      dt.setDate(dt.getDate() + i);
+      const iso = dt.toISOString().slice(0, 10);
+      return { iso, label: dayNames[dt.getDay()] };
+    });
+  }, [planStart]);
+  const [addingDay, setAddingDay] = useState(null);
+  const [dayForm, setDayForm] = useState({ employee: staff[0] || "", taskId: "", shift: "" });
+  const openAddDay = (iso) => {
+    setAddingDay(iso);
+    setDayForm({ employee: staff[0] || "", taskId: "", shift: "" });
+  };
+  const confirmAddDay = (iso) => {
+    if (!dayForm.employee) return;
+    const t = tasks.find((tt) => tt.id === dayForm.taskId);
+    const hours = dayForm.shift ? SHIFTS.find((s) => s.label === dayForm.shift)?.hours ?? null : null;
+    setWorklogs([{ id: uid("w"), date: iso, employee: dayForm.employee, task: t ? t.content : null, freq: t ? t.freq : null, status: null, shift: dayForm.shift || null, hours, note: null }, ...worklogs]);
+    setDayForm({ employee: dayForm.employee, taskId: "", shift: "" });
+  };
+  const removePlanned = (id) => setWorklogs(worklogs.filter((w) => w.id !== id));
+  const quickSetStatus = (id, newStatus) => {
+    setWorklogs(worklogs.map(w => w.id === id ? { ...w, status: newStatus || null } : w));
+  };
+  const empTasks = tasks.filter(t => t.employee === form.employee);
+  const selectedTask = tasks.find(t => t.id === form.taskId);
+  const isDaily = selectedTask?.freq === "Ngày";
+  const startEdit = w => {
+    const matchTask = tasks.find(t => t.employee === w.employee && t.content === w.task);
+    setForm({
+      date: w.date,
+      employee: w.employee,
+      taskId: matchTask ? matchTask.id : "",
+      status: w.status || "",
+      shift: w.shift || "",
+      note: w.note || ""
+    });
+    setEditingId(w.id);
+  };
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm(blankForm);
+  };
+  const submit = () => {
+    if (!form.employee || !selectedTask || !form.status) return;
+    const hours = !isDaily && form.shift ? SHIFTS.find(s => s.label === form.shift)?.hours ?? null : null;
+    const record = {
+      date: form.date,
+      employee: form.employee,
+      task: selectedTask.content,
+      freq: selectedTask.freq,
+      status: form.status,
+      shift: isDaily ? null : form.shift || null,
+      hours,
+      note: form.note || null
+    };
+    if (editingId) {
+      setWorklogs(worklogs.map(w => w.id === editingId ? {
+        ...w,
+        ...record
+      } : w));
+      cancelEdit();
+    } else {
+      setWorklogs([{
+        id: uid("w"),
+        ...record
+      }, ...worklogs]);
+      setForm({
+        ...blankForm,
+        employee: form.employee
+      });
+    }
+  };
+  const removeLog = id => {
+    setWorklogs(worklogs.filter(w => w.id !== id));
+    if (editingId === id) cancelEdit();
+  };
+  const shown = (filterEmp === "Tất cả" ? worklogs : worklogs.filter(w => w.employee === filterEmp)).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const missingTaskCount = worklogs.filter(w => !w.task).length;
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(PageHeader, {
+    title: "Chi tiết công việc",
+    subtitle: "Nhật ký chấm điểm — gộp việc theo ngày và theo tháng/quý/năm/định kỳ"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "p-8 space-y-6"
+  }, missingTaskCount > 0 && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2"
+  }, /*#__PURE__*/React.createElement(AlertTriangle, {
+    size: 15
+  }), "Có ", missingTaskCount, " bản ghi chưa chọn Nhiệm vụ (dòng tô vàng bên dưới). Bấm nút ", /*#__PURE__*/React.createElement("span", {
+    className: "font-medium"
+  }, "sửa"), " ở cuối dòng để bổ sung."), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4 border-teal-200 bg-teal-50/50"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 text-sm font-semibold text-slate-700 mb-1"
+  }, /*#__PURE__*/React.createElement(Calendar, { size: 16 }), "Lên kế hoạch tuần tới"), /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 mb-3"
+  }, "Chọn tuần, sau đó bấm \"+ Thêm\" ở từng ngày để chủ động lên kế hoạch: chọn nhân sự, nhiệm vụ (có thể để trống, bổ sung sau) và ca làm việc — mỗi ngày có thể thêm nhiều người (2–3 nhân sự hoặc hơn). Trạng thái để trống — đến đúng ngày chỉ cần chọn mức hoàn thành trong bảng bên dưới."), /*#__PURE__*/React.createElement("div", {
+    className: "mb-3"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Tuần bắt đầu từ (Thứ Hai)"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: planStart,
+    onChange: e => setPlanStart(e.target.value),
+    className: "border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5 block"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-7 gap-2"
+  }, weekDays.map(({ iso, label }) => {
+    const dayLogs = worklogs.filter(w => w.date === iso);
+    return /*#__PURE__*/React.createElement("div", {
+      key: iso,
+      className: "bg-white border border-slate-200 rounded-md p-2 flex flex-col min-h-[140px]"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-[11px] font-semibold text-slate-700"
+    }, label), /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-400 mb-2"
+    }, fmtDate(iso)), /*#__PURE__*/React.createElement("div", {
+      className: "flex-1 space-y-1"
+    }, dayLogs.map(w => /*#__PURE__*/React.createElement("div", {
+      key: w.id,
+      className: "flex items-start justify-between gap-1 bg-slate-50 rounded px-1.5 py-1"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "min-w-0"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-[11px] font-medium text-teal-700 truncate"
+    }, w.employee), /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-500 truncate",
+      title: w.task || ""
+    }, w.task || "(chưa chọn việc)"), w.shift && /*#__PURE__*/React.createElement("div", {
+      className: "text-[10px] text-slate-400 truncate"
+    }, w.shift)), /*#__PURE__*/React.createElement("button", {
+      onClick: () => removePlanned(w.id),
+      className: "text-slate-300 hover:text-red-500 shrink-0"
+    }, /*#__PURE__*/React.createElement(Trash2, { size: 11 }))))), addingDay === iso ? /*#__PURE__*/React.createElement("div", {
+      className: "mt-2 space-y-1 border-t border-slate-100 pt-2"
+    }, /*#__PURE__*/React.createElement("select", {
+      value: dayForm.employee,
+      onChange: e => setDayForm({ ...dayForm, employee: e.target.value, taskId: "" }),
+      className: "w-full border border-slate-300 rounded px-1 py-1 text-[11px]"
+    }, staff.map(s => /*#__PURE__*/React.createElement("option", { key: s }, s))), /*#__PURE__*/React.createElement("select", {
+      value: dayForm.taskId,
+      onChange: e => setDayForm({ ...dayForm, taskId: e.target.value }),
+      className: "w-full border border-slate-300 rounded px-1 py-1 text-[11px]"
+    }, /*#__PURE__*/React.createElement("option", { value: "" }, "— Việc (có thể để trống) —"), tasks.filter(t => t.employee === dayForm.employee).map(t => /*#__PURE__*/React.createElement("option", { key: t.id, value: t.id }, t.content))), /*#__PURE__*/React.createElement("select", {
+      value: dayForm.shift,
+      onChange: e => setDayForm({ ...dayForm, shift: e.target.value }),
+      className: "w-full border border-slate-300 rounded px-1 py-1 text-[11px]"
+    }, /*#__PURE__*/React.createElement("option", { value: "" }, "— Ca làm việc —"), SHIFTS.map(s => /*#__PURE__*/React.createElement("option", { key: s.label }, s.label))), /*#__PURE__*/React.createElement("div", {
+      className: "flex gap-1"
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => confirmAddDay(iso),
+      disabled: !dayForm.employee,
+      className: "flex-1 bg-teal-700 disabled:bg-slate-300 text-white rounded text-[11px] py-1"
+    }, "Thêm"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setAddingDay(null),
+      className: "px-2 border border-slate-300 rounded text-[11px] text-slate-500"
+    }, "Xong"))) : /*#__PURE__*/React.createElement("button", {
+      onClick: () => openAddDay(iso),
+      className: "mt-2 flex items-center justify-center gap-1 text-[11px] text-teal-700 border border-dashed border-teal-300 rounded py-1 hover:bg-teal-50"
+    }, /*#__PURE__*/React.createElement(Plus, { size: 11 }), "Thêm"));
+  }))), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-3"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700"
+  }, editingId ? "Đang sửa bản ghi" : "Thêm bản ghi mới"), editingId && /*#__PURE__*/React.createElement("button", {
+    onClick: cancelEdit,
+    className: "text-xs text-slate-500 hover:text-slate-700"
+  }, "Huỷ sửa, thêm mới thay vào đó")), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-12 gap-2 items-end"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Ngày"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: form.date,
+    onChange: e => setForm({
+      ...form,
+      date: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Nhân viên"), /*#__PURE__*/React.createElement("select", {
+    value: form.employee,
+    onChange: e => setForm({
+      ...form,
+      employee: e.target.value,
+      taskId: ""
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, staff.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s
+  }, s)))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-4"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Nhiệm vụ (chỉ hiện việc của ", form.employee || "...", ")"), /*#__PURE__*/React.createElement("select", {
+    value: form.taskId,
+    onChange: e => setForm({
+      ...form,
+      taskId: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "— Chọn nhiệm vụ —"), empTasks.map(t => /*#__PURE__*/React.createElement("option", {
+    key: t.id,
+    value: t.id
+  }, t.content, " (", t.freq, ")")))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Trạng thái"), /*#__PURE__*/React.createElement("select", {
+    value: form.status,
+    onChange: e => setForm({
+      ...form,
+      status: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "—"), isDaily ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("option", null, "Đạt"), /*#__PURE__*/React.createElement("option", null, "Không đạt")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("option", null, "Hoàn thành"), /*#__PURE__*/React.createElement("option", null, "Chưa hoàn thành"), /*#__PURE__*/React.createElement("option", null, "Không áp dụng")))), !isDaily && /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Ca làm việc"), /*#__PURE__*/React.createElement("select", {
+    value: form.shift,
+    onChange: e => setForm({
+      ...form,
+      shift: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, /*#__PURE__*/React.createElement("option", {
+    value: ""
+  }, "—"), SHIFTS.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s.label
+  }, s.label))))), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-2 mt-3"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: form.note,
+    onChange: e => setForm({
+      ...form,
+      note: e.target.value
+    }),
+    placeholder: "Ghi chú (không bắt buộc)",
+    className: "flex-1 border border-slate-300 rounded-md px-2.5 py-1.5 text-sm"
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: submit,
+    disabled: !selectedTask || !form.status,
+    className: "bg-teal-700 disabled:bg-slate-300 text-white rounded-md px-4 text-sm flex items-center gap-1.5 hover:bg-teal-800"
+  }, editingId ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Check, {
+    size: 15
+  }), " Cập nhật") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(Plus, {
+    size: 15
+  }), " Ghi nhận")), editingId && /*#__PURE__*/React.createElement("button", {
+    onClick: cancelEdit,
+    className: "border border-slate-300 text-slate-600 rounded-md px-4 text-sm hover:bg-slate-50"
+  }, "Huỷ"))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between p-4 border-b border-slate-100"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700"
+  }, "Nhật ký (", shown.length, ")"), /*#__PURE__*/React.createElement("select", {
+    value: filterEmp,
+    onChange: e => setFilterEmp(e.target.value),
+    className: "border border-slate-300 rounded-md px-2 py-1 text-sm"
+  }, /*#__PURE__*/React.createElement("option", null, "Tất cả"), staff.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s
+  }, s)))), /*#__PURE__*/React.createElement("div", {
+    className: "max-h-[50vh] overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2"
+  }, "Ngày"), /*#__PURE__*/React.createElement("th", null, "Nhân viên"), /*#__PURE__*/React.createElement("th", null, "Nhiệm vụ"), /*#__PURE__*/React.createElement("th", null, "Trạng thái"), /*#__PURE__*/React.createElement("th", null, "Giờ"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, shown.map(w => /*#__PURE__*/React.createElement("tr", {
+    key: w.id,
+    className: `border-b border-slate-100 last:border-0 ${!w.task ? "bg-amber-50" : ""} ${editingId === w.id ? "ring-1 ring-inset ring-teal-400" : ""}`
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-2 text-slate-500"
+  }, fmtDate(w.date)), /*#__PURE__*/React.createElement("td", {
+    className: "text-teal-700 font-medium"
+  }, w.employee), /*#__PURE__*/React.createElement("td", {
+    className: "pr-3 max-w-md"
+  }, w.task || /*#__PURE__*/React.createElement("span", {
+    className: "text-amber-600 italic"
+  }, "(chưa chọn nhiệm vụ)")), /*#__PURE__*/React.createElement("td", null, w.task ? /*#__PURE__*/React.createElement("select", {
+    value: w.status || "",
+    onChange: e => quickSetStatus(w.id, e.target.value),
+    className: `text-xs rounded-full pl-2 pr-1 py-1 border font-medium ${w.status === "Đạt" || w.status === "Hoàn thành" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : w.status === "Không áp dụng" ? "bg-slate-100 text-slate-600 border-slate-200" : w.status ? "bg-red-50 text-red-700 border-red-200" : "bg-amber-50 text-amber-700 border-amber-200"}`
+  }, /*#__PURE__*/React.createElement("option", { value: "" }, "— Chưa chấm —"), w.freq === "Ngày" ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("option", null, "Đạt"), /*#__PURE__*/React.createElement("option", null, "Không đạt")) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("option", null, "Hoàn thành"), /*#__PURE__*/React.createElement("option", null, "Chưa hoàn thành"), /*#__PURE__*/React.createElement("option", null, "Không áp dụng"))) : /*#__PURE__*/React.createElement(Badge, {
+    tone: "slate"
+  }, "—")), /*#__PURE__*/React.createElement("td", {
+    className: "text-slate-500"
+  }, w.hours ? `${w.hours}h` : "—"), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => startEdit(w),
+    className: "text-slate-400 hover:text-teal-600",
+    title: "Sửa"
+  }, /*#__PURE__*/React.createElement(Pencil, {
+    size: 14
+  })), /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeLog(w.id),
+    className: "text-slate-300 hover:text-red-500",
+    title: "Xoá"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 14
+  }))))))))))));
+}
+
+/* ============================================================== SHIFT TAB (CT schedule paste + substitution log) */
+function ShiftTab({
+  staff,
+  ct,
+  setCt,
+  absences,
+  setAbsences
+}) {
+  const [pasteText, setPasteText] = useState("");
+  const [pasteMsg, setPasteMsg] = useState("");
+  const [ctInputMode, setCtInputMode] = useState("manual"); // 'manual' | 'paste' | 'file'
+  const blankManualCt = { date: todayISO(), ct1: "", ct2: "", ct3: "", ct4: "" };
+  const [manualCtForm, setManualCtForm] = useState(blankManualCt);
+  const [fileMsg, setFileMsg] = useState("");
+  const fileInputRef = React.useRef(null);
+
+  const upsertCtRow = (row) => {
+    const idx_ = ct.findIndex((r) => r.date === row.date);
+    const next = idx_ >= 0 ? ct.map((r, i) => (i === idx_ ? row : r)) : [...ct, row];
+    next.sort((a, b) => a.date.localeCompare(b.date));
+    setCt(next);
+  };
+  const addManualCt = () => {
+    if (!manualCtForm.date) return;
+    upsertCtRow({
+      date: manualCtForm.date,
+      ct1: manualCtForm.ct1 || null,
+      ct2: manualCtForm.ct2 || null,
+      ct3: manualCtForm.ct3 || null,
+      ct4: manualCtForm.ct4 || null
+    });
+    setManualCtForm({ ...blankManualCt, date: manualCtForm.date });
+  };
+  const cellDateToISO = (v) => {
+    if (v instanceof Date && !isNaN(v)) {
+      return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`;
+    }
+    if (typeof v === "number" && window.XLSX && XLSX.SSF) {
+      const d = XLSX.SSF.parse_date_code(v);
+      if (d) return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+    }
+    return parseFlexDate(String(v == null ? "" : v).trim());
+  };
+  const handleExcelFile = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: "array", cellDates: true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: "" });
+        let added = 0, skipped = 0;
+        const toStr = (v) => (v == null ? "" : String(v).trim());
+        const next = [...ct];
+        rows.forEach((row) => {
+          if (!row || row.every((c) => c === "" || c == null)) return;
+          const firstStr = row[0] instanceof Date ? "" : toStr(row[0]);
+          if (/^(ngày|ngay|date|thứ|thu)/i.test(firstStr)) return;
+          let dateCell, ct1, ct2, ct3, ct4;
+          if (row.length >= 6) [dateCell, , ct1, ct2, ct3, ct4] = row;else if (row.length === 5) [dateCell, ct1, ct2, ct3, ct4] = row;else {
+            skipped++;
+            return;
+          }
+          const iso = cellDateToISO(dateCell);
+          if (!iso) {
+            skipped++;
+            return;
+          }
+          const row_ = {
+            date: iso,
+            ct1: normName(toStr(ct1), staff) || null,
+            ct2: normName(toStr(ct2), staff) || null,
+            ct3: normName(toStr(ct3), staff) || null,
+            ct4: normName(toStr(ct4), staff) || null
+          };
+          const idx_ = next.findIndex((r) => r.date === iso);
+          if (idx_ >= 0) next[idx_] = row_;else next.push(row_);
+          added++;
+        });
+        next.sort((a, b) => a.date.localeCompare(b.date));
+        setCt(next);
+        setFileMsg(`Đã nhập ${added} dòng từ file${skipped ? `, bỏ qua ${skipped} dòng không đọc được` : ""}.`);
+      } catch (err) {
+        setFileMsg("Không đọc được file này. Vui lòng kiểm tra định dạng .xlsx/.xls/.csv.");
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+  const onFileChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleExcelFile(file);
+    e.target.value = "";
+  };
+  const blankAbs = {
+    date: todayISO(),
+    position: POSITIONS[0],
+    absent: staff[0] || "",
+    reason: REASONS[0],
+    note: ""
+  };
+  const [absForm, setAbsForm] = useState(blankAbs);
+  const [subTab, setSubTab] = useState("ct"); // 'ct' | 'absence'
+
+  const importPaste = () => {
+    const lines = pasteText.split("\n").map(l => l.trim()).filter(Boolean);
+    let added = 0,
+      skipped = 0;
+    const next = [...ct];
+    for (const line of lines) {
+      const cols = line.split(/\t|,/).map(c => c.trim());
+      let date, ct1, ct2, ct3, ct4;
+      if (cols.length >= 6) [date,, ct1, ct2, ct3, ct4] = cols;else if (cols.length === 5) [date, ct1, ct2, ct3, ct4] = cols;else {
+        skipped++;
+        continue;
+      }
+      const iso = parseFlexDate(date);
+      if (!iso) {
+        skipped++;
+        continue;
+      }
+      const row = {
+        date: iso,
+        ct1: normName(ct1, staff) || null,
+        ct2: normName(ct2, staff) || null,
+        ct3: normName(ct3, staff) || null,
+        ct4: normName(ct4, staff) || null
+      };
+      const existingIdx = next.findIndex(r => r.date === iso);
+      if (existingIdx >= 0) next[existingIdx] = row;else next.push(row);
+      added++;
+    }
+    next.sort((a, b) => a.date.localeCompare(b.date));
+    setCt(next);
+    setPasteMsg(`Đã nhập ${added} dòng${skipped ? `, bỏ qua ${skipped} dòng không đọc được` : ""}.`);
+    setPasteText("");
+  };
+  const removeCt = date => setCt(ct.filter(r => r.date !== date));
+  const suggestion = suggestSubstitute({
+    ...absForm,
+    id: "__new__"
+  }, absences, ct);
+  const addAbsence = () => {
+    if (!absForm.absent) return;
+    setAbsences([{
+      id: uid("a"),
+      ...absForm,
+      chosen: suggestion || null
+    }, ...absences]);
+    setAbsForm(blankAbs);
+  };
+  const setChosen = (id, val) => setAbsences(absences.map(a => a.id === id ? {
+    ...a,
+    chosen: val
+  } : a));
+  const removeAbsence = id => setAbsences(absences.filter(a => a.id !== id));
+  const dayCT = ct.find(c => c.date === absForm.date);
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(PageHeader, {
+    title: "Thế trực",
+    subtitle: "Danh sách CT1-CT4 theo ngày & đề xuất người thế khi có người vắng"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "px-8 pt-4 flex gap-1 border-b border-slate-200"
+  }, [["ct", "Danh sách CT1-CT4"], ["absence", "Ghi nhận vắng / thế trực"]].map(([id, label]) => /*#__PURE__*/React.createElement("button", {
+    key: id,
+    onClick: () => setSubTab(id),
+    className: `px-4 py-2.5 text-sm font-medium border-b-2 -mb-px ${subTab === id ? "border-teal-600 text-teal-700" : "border-transparent text-slate-500 hover:text-slate-700"}`
+  }, label))), subTab === "ct" && /*#__PURE__*/React.createElement("div", {
+    className: "p-8 space-y-6"
+  }, /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between mb-3 flex-wrap gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2 text-sm font-semibold text-slate-700"
+  }, /*#__PURE__*/React.createElement(ClipboardList, { size: 16 }), " Nhập danh sách CT1-CT4"), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-1"
+  }, [["manual", "Nhập từng dòng"], ["paste", "Dán từ Excel"], ["file", "Tải file Excel"]].map(([id, label]) => /*#__PURE__*/React.createElement("button", {
+    key: id,
+    onClick: () => setCtInputMode(id),
+    className: `px-2.5 py-1 rounded-md text-xs font-medium border ${ctInputMode === id ? "bg-teal-700 text-white border-teal-700" : "border-slate-300 text-slate-500 hover:bg-slate-50"}`
+  }, label)))), ctInputMode === "manual" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 mb-2"
+  }, "Chọn ngày và nhân sự cho từng CT — nhập lại 1 ngày đã có sẽ tự động cập nhật dòng đó."), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-12 gap-2 items-end"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Ngày"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: manualCtForm.date,
+    onChange: e => setManualCtForm({ ...manualCtForm, date: e.target.value }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  })), ["ct1", "ct2", "ct3", "ct4"].map((key, i) => /*#__PURE__*/React.createElement("div", {
+    key,
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, `CT${i + 1}`), /*#__PURE__*/React.createElement("select", {
+    value: manualCtForm[key],
+    onChange: e => setManualCtForm({ ...manualCtForm, [key]: e.target.value }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, /*#__PURE__*/React.createElement("option", { value: "" }, "—"), staff.map(s => /*#__PURE__*/React.createElement("option", { key: s }, s))))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: addManualCt,
+    disabled: !manualCtForm.date,
+    className: "w-full bg-teal-700 disabled:bg-slate-300 text-white rounded-md px-3 py-1.5 text-sm hover:bg-teal-800"
+  }, "+ Thêm / Cập nhật")))), ctInputMode === "paste" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 mb-2"
+  }, "Copy các cột Ngày, (Thứ - tuỳ chọn), CT1, CT2, CT3, CT4 từ Excel rồi dán vào ô bên dưới — mỗi dòng 1 ngày, phân cách bằng Tab."), /*#__PURE__*/React.createElement("textarea", {
+    value: pasteText,
+    onChange: e => setPasteText(e.target.value),
+    rows: 5,
+    placeholder: "7/6/2026\tThứ Hai\tTÀI\t\tL.ANH\tĐẠI",
+    className: "w-full border border-slate-300 rounded-md px-3 py-2 text-sm font-mono"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3 mt-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: importPaste,
+    disabled: !pasteText.trim(),
+    className: "bg-teal-700 disabled:bg-slate-300 text-white rounded-md px-4 py-1.5 text-sm hover:bg-teal-800"
+  }, "Nhập dữ liệu"), pasteMsg && /*#__PURE__*/React.createElement("span", {
+    className: "text-xs text-slate-500"
+  }, pasteMsg))), ctInputMode === "file" && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", {
+    className: "text-xs text-slate-500 mb-2"
+  }, "Tải lên file Excel (.xlsx, .xls) hoặc .csv có các cột Ngày, (Thứ - tuỳ chọn), CT1, CT2, CT3, CT4 — hệ thống tự đọc và nhập toàn bộ, tự bỏ qua dòng tiêu đề (nếu có)."), /*#__PURE__*/React.createElement("input", {
+    ref: fileInputRef,
+    type: "file",
+    accept: ".xlsx,.xls,.csv",
+    onChange: onFileChange,
+    className: "hidden"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-3"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => fileInputRef.current && fileInputRef.current.click(),
+    className: "inline-flex items-center gap-1.5 bg-teal-700 text-white rounded-md px-4 py-1.5 text-sm hover:bg-teal-800"
+  }, /*#__PURE__*/React.createElement(Upload, { size: 14 }), "Chọn file Excel"), fileMsg && /*#__PURE__*/React.createElement("span", {
+    className: "text-xs text-slate-500"
+  }, fileMsg)))), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
+    className: "max-h-[55vh] overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2"
+  }, "Ngày"), /*#__PURE__*/React.createElement("th", null, "CT1"), /*#__PURE__*/React.createElement("th", null, "CT2"), /*#__PURE__*/React.createElement("th", null, "CT3"), /*#__PURE__*/React.createElement("th", null, "CT4"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, ct.slice().sort((a, b) => a.date.localeCompare(b.date)).map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.date,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-1.5 text-slate-500"
+  }, fmtDate(r.date)), /*#__PURE__*/React.createElement("td", {
+    className: "text-teal-700 font-medium"
+  }, r.ct1 || ""), /*#__PURE__*/React.createElement("td", null, r.ct2 || ""), /*#__PURE__*/React.createElement("td", null, r.ct3 || ""), /*#__PURE__*/React.createElement("td", null, r.ct4 || ""), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+    onClick: () => removeCt(r.date),
+    className: "text-slate-300 hover:text-red-500"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 14
+  })))))))))), subTab === "absence" && /*#__PURE__*/React.createElement("div", {
+    className: "p-8 space-y-6"
+  }, /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Ghi nhận người vắng"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-12 gap-2 items-end"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Ngày"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: absForm.date,
+    onChange: e => setAbsForm({
+      ...absForm,
+      date: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-3"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Vị trí cần thế"), /*#__PURE__*/React.createElement("select", {
+    value: absForm.position,
+    onChange: e => setAbsForm({
+      ...absForm,
+      position: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, POSITIONS.map(p => /*#__PURE__*/React.createElement("option", {
+    key: p
+  }, p)))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Người vắng"), /*#__PURE__*/React.createElement("select", {
+    value: absForm.absent,
+    onChange: e => setAbsForm({
+      ...absForm,
+      absent: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, staff.map(s => /*#__PURE__*/React.createElement("option", {
+    key: s
+  }, s)))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-2"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Lý do"), /*#__PURE__*/React.createElement("select", {
+    value: absForm.reason,
+    onChange: e => setAbsForm({
+      ...absForm,
+      reason: e.target.value
+    }),
+    className: "w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm mt-0.5"
+  }, REASONS.map(r => /*#__PURE__*/React.createElement("option", {
+    key: r
+  }, r)))), /*#__PURE__*/React.createElement("div", {
+    className: "col-span-3"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Đề xuất người thế"), /*#__PURE__*/React.createElement("div", {
+    className: `w-full border rounded-md px-2 py-1.5 text-sm mt-0.5 font-medium ${suggestion ? "border-teal-300 bg-teal-50 text-teal-700" : "border-amber-300 bg-amber-50 text-amber-700"}`
+  }, suggestion || "Không có người phù hợp"))), !dayCT && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5 text-xs text-amber-600 mt-2"
+  }, /*#__PURE__*/React.createElement(AlertTriangle, {
+    size: 13
+  }), " Chưa có danh sách CT1-CT4 cho ngày này — vào tab \"Danh sách CT1-CT4\" để nhập trước."), /*#__PURE__*/React.createElement("button", {
+    onClick: addAbsence,
+    className: "mt-3 bg-teal-700 text-white rounded-md px-4 py-1.5 text-sm flex items-center gap-1.5 hover:bg-teal-800"
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 15
+  }), " Ghi nhận")), /*#__PURE__*/React.createElement(Card, null, /*#__PURE__*/React.createElement("div", {
+    className: "max-h-[50vh] overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2"
+  }, "Ngày"), /*#__PURE__*/React.createElement("th", null, "Vị trí"), /*#__PURE__*/React.createElement("th", null, "Người vắng"), /*#__PURE__*/React.createElement("th", null, "Lý do"), /*#__PURE__*/React.createElement("th", null, "Người thế (chọn)"), /*#__PURE__*/React.createElement("th", null))), /*#__PURE__*/React.createElement("tbody", null, absences.map(a => {
+    const day = ct.find(c => c.date === a.date);
+    const opts = day ? [day.ct1, day.ct2, day.ct3, day.ct4].filter(Boolean) : [];
+    return /*#__PURE__*/React.createElement("tr", {
+      key: a.id,
+      className: "border-b border-slate-100 last:border-0"
+    }, /*#__PURE__*/React.createElement("td", {
+      className: "px-4 py-1.5 text-slate-500"
+    }, fmtDate(a.date)), /*#__PURE__*/React.createElement("td", null, a.position), /*#__PURE__*/React.createElement("td", {
+      className: "text-teal-700 font-medium"
+    }, a.absent), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement(Badge, {
+      tone: "slate"
+    }, a.reason)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("select", {
+      value: a.chosen || "",
+      onChange: e => setChosen(a.id, e.target.value || null),
+      className: "border border-slate-300 rounded-md px-2 py-1 text-sm"
+    }, /*#__PURE__*/React.createElement("option", {
+      value: ""
+    }, "—"), opts.map(o => /*#__PURE__*/React.createElement("option", {
+      key: o
+    }, o)))), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("button", {
+      onClick: () => removeAbsence(a.id),
+      className: "text-slate-300 hover:text-red-500"
+    }, /*#__PURE__*/React.createElement(Trash2, {
+      size: 14
+    }))));
+  })))))));
+}
+
+/* ============================================================== STATS TAB */
+function StatsTab({
+  staff,
+  tasks,
+  worklogs,
+  absences,
+  onEmployee
+}) {
+  const STATS_POSITIONS = POSITIONS.filter((p) => !["TRỰC NGÀY", "TRỰC ĐÊM", "TB-ĐM-DNT", "BÁO CÁO/CÔNG TÁC"].includes(p));
+  const computePresetRange = (p) => {
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth();
+    if (p === "month") {
+      const from = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const to = `${y}-${String(m + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      return [from, to];
+    }
+    if (p === "quarter") {
+      const q = Math.floor(m / 3);
+      const startMonth = q * 3, endMonth = startMonth + 2;
+      const from = `${y}-${String(startMonth + 1).padStart(2, "0")}-01`;
+      const lastDay = new Date(y, endMonth + 1, 0).getDate();
+      const to = `${y}-${String(endMonth + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      return [from, to];
+    }
+    if (p === "year") return [`${y}-01-01`, `${y}-12-31`];
+    return [null, null];
+  };
+  const [preset, setPreset] = useState("month");
+  const [range, setRange] = useState(() => computePresetRange("month"));
+  const [rangeFrom, rangeTo] = range;
+  const applyPreset = (p) => {
+    setPreset(p);
+    setRange(computePresetRange(p));
+  };
+  const PRESETS = [["month", "Tháng này"], ["quarter", "Quý này"], ["year", "Năm nay"], ["all", "Toàn bộ thời gian"]];
+  const inRange = (dateStr) => {
+    if (!dateStr) return false;
+    if (rangeFrom && dateStr < rangeFrom) return false;
+    if (rangeTo && dateStr > rangeTo) return false;
+    return true;
+  };
+  const fWorklogs = useMemo(() => worklogs.filter((w) => inRange(w.date)), [worklogs, rangeFrom, rangeTo]);
+  const fAbsences = useMemo(() => absences.filter((a) => inRange(a.date)), [absences, rangeFrom, rangeTo]);
+  const rows = useMemo(() => staff.map(s => {
+    const tc = computeTaskCompletion(s, tasks, fWorklogs);
+    const vang = fAbsences.filter(a => a.absent === s).length;
+    const the = fAbsences.filter(a => a.chosen === s).length;
+    const hoursTotal = fWorklogs.filter(w => w.employee === s).reduce((sum, w) => sum + (w.hours || 0), 0);
+    return {
+      name: s,
+      ...tc,
+      vang,
+      the,
+      hoursTotal
+    };
+  }), [staff, tasks, fWorklogs, fAbsences]);
+  const posMatrix = useMemo(() => staff.map(s => {
+    const row = {
+      name: s
+    };
+    STATS_POSITIONS.forEach(p => {
+      row[p] = fAbsences.filter(a => a.position === p && a.chosen === s).length;
+    });
+    row.total = STATS_POSITIONS.reduce((sum, p) => sum + row[p], 0);
+    return row;
+  }), [staff, fAbsences]);
+  const absenceChart = rows.map(r => ({
+    name: r.name,
+    "Số lần vắng": r.vang,
+    "Số lần được gọi thế": r.the
+  }));
+  const positionChart = STATS_POSITIONS.map(p => ({
+    name: p,
+    "Số lần được gọi thế": posMatrix.reduce((sum, r) => sum + (r[p] || 0), 0)
+  }));
+  const completionChart = rows.map(r => ({
+    name: r.name,
+    "Đã hoàn thành": r.done,
+    "Chưa hoàn thành": r.notDone,
+    "Tổng giờ được bố trí": r.hoursTotal
+  }));
+  return /*#__PURE__*/React.createElement("div", {
+    className: "flex flex-col h-screen"
+  }, /*#__PURE__*/React.createElement(PageHeader, {
+    title: "Thống kê",
+    subtitle: "Hiệu quả nhiệm vụ & số lần thế trực theo vị trí"
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "px-8 pt-4 flex items-center gap-2 flex-wrap shrink-0"
+  }, PRESETS.map(([id, label]) => /*#__PURE__*/React.createElement("button", {
+    key: id,
+    onClick: () => applyPreset(id),
+    className: `px-2.5 py-1 rounded-md text-xs font-medium border ${preset === id ? "bg-teal-700 text-white border-teal-700" : "border-slate-300 text-slate-500 hover:bg-slate-50"}`
+  }, label)), /*#__PURE__*/React.createElement("span", {
+    className: "text-slate-300 mx-1"
+  }, "|"), /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Từ"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: rangeFrom || "",
+    onChange: e => {
+      setPreset("custom");
+      setRange([e.target.value || null, rangeTo]);
+    },
+    className: "border border-slate-300 rounded-md px-2 py-1 text-xs"
+  }), /*#__PURE__*/React.createElement("label", {
+    className: "text-[11px] text-slate-500"
+  }, "Đến"), /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: rangeTo || "",
+    onChange: e => {
+      setPreset("custom");
+      setRange([rangeFrom, e.target.value || null]);
+    },
+    className: "border border-slate-300 rounded-md px-2 py-1 text-xs"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "p-8 pt-4 grid grid-cols-2 grid-rows-2 gap-4 flex-1 min-h-0"
+  }, /*#__PURE__*/React.createElement(Card, {
+    className: "p-4 flex flex-col min-h-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3 shrink-0"
+  }, "Đã hoàn thành / chưa hoàn thành theo người"), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-h-0 overflow-y-auto"
+  }, /*#__PURE__*/React.createElement(SimpleBarChart, {
+    data: completionChart,
+    height: 260,
+    series: [{
+      key: "Đã hoàn thành",
+      color: COLORS.green,
+      label: "Đã hoàn thành"
+    }, {
+      key: "Chưa hoàn thành",
+      color: COLORS.red,
+      label: "Chưa hoàn thành"
+    }, {
+      key: "Tổng giờ được bố trí",
+      color: COLORS.amber,
+      label: "Tổng giờ được bố trí"
+    }]
+  }))), /*#__PURE__*/React.createElement(Card, {
+    className: "flex flex-col min-h-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-b border-slate-100 text-sm font-semibold text-slate-700 shrink-0"
+  }, "1) Hiệu quả thực hiện nhiệm vụ"), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-h-0 overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white z-10"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2"
+  }, "Nhân viên"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Tổng nhiệm vụ"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Đã hoàn thành"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Chưa hoàn thành"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Tỷ lệ"))), /*#__PURE__*/React.createElement("tbody", null, rows.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.name,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-2"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: () => onEmployee(r.name),
+    className: "text-teal-700 font-medium hover:underline"
+  }, r.name)), /*#__PURE__*/React.createElement("td", {
+    className: "text-center"
+  }, r.total), /*#__PURE__*/React.createElement("td", {
+    className: "text-center"
+  }, r.done), /*#__PURE__*/React.createElement("td", {
+    className: "text-center"
+  }, r.notDone), /*#__PURE__*/React.createElement("td", {
+    className: "text-center font-semibold"
+  }, r.pct !== null ? Math.round(r.pct * 100) + "%" : "—"))))))), /*#__PURE__*/React.createElement(Card, {
+    className: "flex flex-col min-h-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-b border-slate-100 text-sm font-semibold text-slate-700 shrink-0"
+  }, "2) Vắng mặt & thế trực"), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-h-0 overflow-y-auto"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-b border-slate-100"
+  }, /*#__PURE__*/React.createElement(SimpleBarChart, {
+    data: absenceChart,
+    height: 200,
+    series: [{
+      key: "Số lần vắng",
+      color: COLORS.red,
+      label: "Số lần vắng"
+    }, {
+      key: "Số lần được gọi thế",
+      color: COLORS.green,
+      label: "Số lần được gọi thế"
+    }]
+  })), /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white z-10"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2"
+  }, "Nhân viên"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Số lần vắng"), /*#__PURE__*/React.createElement("th", {
+    className: "text-center"
+  }, "Số lần được gọi thế"))), /*#__PURE__*/React.createElement("tbody", null, rows.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.name,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-2 text-teal-700 font-medium"
+  }, r.name), /*#__PURE__*/React.createElement("td", {
+    className: "text-center"
+  }, r.vang), /*#__PURE__*/React.createElement("td", {
+    className: "text-center font-semibold"
+  }, r.the))))))), /*#__PURE__*/React.createElement(Card, {
+    className: "flex flex-col min-h-0"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-b border-slate-100 text-sm font-semibold text-slate-700 shrink-0"
+  }, "3) Số lần được gọi thế theo từng vị trí"), /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-h-0 overflow-auto"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-4 border-b border-slate-100"
+  }, /*#__PURE__*/React.createElement(SimpleBarChart, {
+    data: positionChart,
+    height: 200,
+    series: [{
+      key: "Số lần được gọi thế",
+      color: COLORS.teal,
+      label: "Số lần được gọi thế"
+    }]
+  })), /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", {
+    className: "sticky top-0 bg-white z-20"
+  }, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "px-4 py-2 sticky left-0 top-0 bg-white z-30"
+  }, "Nhân viên"), STATS_POSITIONS.map(p => /*#__PURE__*/React.createElement("th", {
+    key: p,
+    className: "text-center px-2 whitespace-nowrap bg-white"
+  }, p)), /*#__PURE__*/React.createElement("th", {
+    className: "text-center px-2 bg-white"
+  }, "Tổng"))), /*#__PURE__*/React.createElement("tbody", null, posMatrix.map(r => /*#__PURE__*/React.createElement("tr", {
+    key: r.name,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "px-4 py-1.5 text-teal-700 font-medium sticky left-0 bg-white"
+  }, r.name), STATS_POSITIONS.map(p => /*#__PURE__*/React.createElement("td", {
+    key: p,
+    className: "text-center text-slate-600"
+  }, r[p] || "")), /*#__PURE__*/React.createElement("td", {
+    className: "text-center font-semibold"
+  }, r.total)))))))));
+}
+
+/* ============================================================== EMPLOYEE DETAIL TAB */
+function EmployeeDetailTab({
+  name,
+  staff,
+  tasks,
+  worklogs,
+  absences,
+  month,
+  onBack
+}) {
+  if (!name) return null;
+  const stats = computeEmployeeStats(name, month, tasks, worklogs);
+  const tc = computeTaskCompletion(name, tasks, worklogs);
+  const vang = absences.filter(a => a.absent === name).length;
+  const the = absences.filter(a => a.chosen === name).length;
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement(PageHeader, {
+    title: name,
+    subtitle: "Hồ sơ chi tiết nhân viên",
+    right: /*#__PURE__*/React.createElement("button", {
+      onClick: onBack,
+      className: "flex items-center gap-1.5 text-sm text-slate-600 hover:text-teal-700"
+    }, /*#__PURE__*/React.createElement(ArrowLeft, {
+      size: 15
+    }), " Quay lại Dashboard")
+  }), /*#__PURE__*/React.createElement("div", {
+    className: "p-8 space-y-6"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-5 gap-4"
+  }, /*#__PURE__*/React.createElement(StatCard, {
+    label: "KPI tổng hợp",
+    value: stats.kpi !== null ? Math.round(stats.kpi * 100) : "—",
+    suffix: stats.kpi !== null ? "%" : "",
+    color: stats.kpi >= 0.9 ? COLORS.green : stats.kpi >= 0.7 ? COLORS.amber : COLORS.red
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Xếp loại",
+    value: stats.rating.label,
+    color: COLORS.navy
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Giờ hoàn thành",
+    value: stats.hoursDone,
+    suffix: "h",
+    color: COLORS.green
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Giờ chưa hoàn thành",
+    value: stats.hoursTodo,
+    suffix: "h",
+    color: COLORS.red
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Tổng giờ ghi nhận",
+    value: stats.hoursTotal,
+    suffix: "h",
+    color: COLORS.teal
+  })), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Nhiệm vụ được giao (", tc.total, ")"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-4 gap-4 mb-4"
+  }, /*#__PURE__*/React.createElement(StatCard, {
+    label: "Tổng số",
+    value: tc.total,
+    color: COLORS.navy
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Đã hoàn thành",
+    value: tc.done,
+    color: COLORS.green
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Chưa hoàn thành",
+    value: tc.notDone,
+    color: COLORS.red
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Tỷ lệ",
+    value: tc.pct !== null ? Math.round(tc.pct * 100) : "—",
+    suffix: tc.pct !== null ? "%" : "",
+    color: COLORS.teal
+  })), /*#__PURE__*/React.createElement("table", {
+    className: "w-full text-sm"
+  }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
+    className: "border-b border-slate-200 text-left text-[11px] uppercase text-slate-500"
+  }, /*#__PURE__*/React.createElement("th", {
+    className: "py-2"
+  }, "Nhiệm vụ"), /*#__PURE__*/React.createElement("th", null, "Tần suất"), /*#__PURE__*/React.createElement("th", null, "Trạng thái"), /*#__PURE__*/React.createElement("th", null, "Lần hoàn thành gần nhất"))), /*#__PURE__*/React.createElement("tbody", null, tc.rows.map(t => /*#__PURE__*/React.createElement("tr", {
+    key: t.id,
+    className: "border-b border-slate-100 last:border-0"
+  }, /*#__PURE__*/React.createElement("td", {
+    className: "py-2 pr-3"
+  }, t.content), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement(Badge, {
+    tone: "teal"
+  }, t.freq)), /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement(Badge, {
+    tone: t.done ? "green" : "red"
+  }, t.done ? "Đã hoàn thành" : "Chưa hoàn thành")), /*#__PURE__*/React.createElement("td", {
+    className: "text-slate-500"
+  }, t.lastDone ? fmtDate(t.lastDone) : "Chưa có")))))), /*#__PURE__*/React.createElement(Card, {
+    className: "p-4"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-sm font-semibold text-slate-700 mb-3"
+  }, "Vắng mặt & thế trực"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-2 gap-4"
+  }, /*#__PURE__*/React.createElement(StatCard, {
+    label: "Số lần vắng",
+    value: vang,
+    color: COLORS.amber
+  }), /*#__PURE__*/React.createElement(StatCard, {
+    label: "Số lần được gọi thế",
+    value: the,
+    color: COLORS.teal
+  })))));
+}
+
+/* ============================================================== MOUNT */
+const rootEl = document.getElementById("root");
+ReactDOM.createRoot(rootEl).render(/*#__PURE__*/React.createElement(App, null));
+</script>
+</body>
+</html>
